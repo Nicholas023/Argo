@@ -8,7 +8,13 @@
 #endif
 #include <windows.h>
 #else
-#error "argo::Supply requires Windows read-only file mapping"
+#include <cerrno>
+#include <fcntl.h>
+#include <sys/file.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <system_error>
+#include <unistd.h>
 #endif
 #include "capabilities.hpp"
 #include <algorithm>
@@ -30,50 +36,41 @@ namespace argo {
 // content (FNV-1a integrity check, not an adversarial authenticator).
 class Supply {
     struct Shard {
+#ifdef _WIN32
         HANDLE file = INVALID_HANDLE_VALUE;
         HANDLE mapping = nullptr;
+#else
+        int file = -1;
+#endif
         const unsigned char* data = nullptr;
         std::uint64_t tokens = 0;
 
         Shard() = default;
         Shard(const Shard&) = delete;
         Shard& operator=(const Shard&) = delete;
-        Shard(Shard&& other) noexcept
-            : file(other.file), mapping(other.mapping), data(other.data), tokens(other.tokens) {
-            other.file = INVALID_HANDLE_VALUE;
-            other.mapping = nullptr;
-            other.data = nullptr;
-            other.tokens = 0;
-        }
+        Shard(Shard&& other) noexcept { swap(other); }
         Shard& operator=(Shard&& other) noexcept {
-            if (this != &other) {
-                release();
-                file = other.file;
-                mapping = other.mapping;
-                data = other.data;
-                tokens = other.tokens;
-                other.file = INVALID_HANDLE_VALUE;
-                other.mapping = nullptr;
-                other.data = nullptr;
-                other.tokens = 0;
-            }
+            Shard tmp(std::move(other));
+            swap(tmp);
             return *this;
         }
-        ~Shard() { release(); }
-
-        void release() noexcept {
-            if (data) {
-                UnmapViewOfFile(data);
-                data = nullptr;
-            }
-            if (mapping) {
-                CloseHandle(mapping);
-                mapping = nullptr;
-            }
-            if (file != INVALID_HANDLE_VALUE) {
-                CloseHandle(file);
-                file = INVALID_HANDLE_VALUE;
-            }
+        void swap(Shard& other) noexcept {
+            std::swap(file, other.file);
+#ifdef _WIN32
+            std::swap(mapping, other.mapping);
+#endif
+            std::swap(data, other.data);
+            std::swap(tokens, other.tokens);
+        }
+        ~Shard() {
+#ifdef _WIN32
+            if (data) UnmapViewOfFile(data);
+            if (mapping) CloseHandle(mapping);
+            if (file != INVALID_HANDLE_VALUE) CloseHandle(file);
+#else
+            if (data) ::munmap(const_cast<unsigned char*>(data), static_cast<std::size_t>(tokens * 2));
+            if (file >= 0) ::close(file);
+#endif
         }
     };
 
@@ -132,6 +129,7 @@ public:
         for (std::size_t i = 0; i < files.size(); ++i) {
             Shard shard;
             const std::filesystem::path path = std::filesystem::u8path(files[i]);
+#ifdef _WIN32
             shard.file = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
                                      OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
             if (shard.file == INVALID_HANDLE_VALUE) {
@@ -151,12 +149,33 @@ public:
             if (length.QuadPart <= 0)
                 throw std::runtime_error("data shard is empty: " + files[i]);
             const std::uint64_t bytes = static_cast<std::uint64_t>(length.QuadPart);
+#else
+            auto io_error = [&](const char* op) {
+                const int code = errno;
+                return std::system_error(code, std::generic_category(),
+                    std::string("cannot ") + op + " data shard " + std::to_string(i) + " (" + files[i] + ")");
+            };
+            // O_NONBLOCK prevents a FIFO passed by mistake from hanging the reader.
+            shard.file = ::open(path.c_str(), O_RDONLY | O_CLOEXEC | O_NONBLOCK);
+            if (shard.file < 0) throw io_error("open");
+            struct stat info{};
+            if (::fstat(shard.file, &info) != 0) throw io_error("stat");
+            if (!S_ISREG(info.st_mode))
+                throw std::runtime_error("not a regular data shard: " + files[i]);
+            // Advisory only: the caller must keep mapped files immutable.
+            if (::flock(shard.file, LOCK_SH | LOCK_NB) != 0) throw io_error("lock");
+            if (::fstat(shard.file, &info) != 0) throw io_error("size");
+            if (info.st_size <= 0)
+                throw std::runtime_error("data shard is empty: " + files[i]);
+            const std::uint64_t bytes = static_cast<std::uint64_t>(info.st_size);
+#endif
             if ((bytes & 1u) != 0)
                 throw std::runtime_error("data shard has an odd byte length: " + files[i]);
             if (bytes > std::numeric_limits<std::size_t>::max())
                 throw std::runtime_error("data shard is too large to map: " + files[i]);
             shard.tokens = bytes / 2;
 
+#ifdef _WIN32
             shard.mapping = CreateFileMappingW(shard.file, nullptr, PAGE_READONLY, 0, 0, nullptr);
             if (!shard.mapping) {
                 const DWORD error = GetLastError();
@@ -172,6 +191,12 @@ public:
                                          ": Win32 error " +
                                          std::to_string(static_cast<unsigned long>(error)));
             }
+#else
+            void* view = ::mmap(nullptr, static_cast<std::size_t>(bytes), PROT_READ,
+                                MAP_PRIVATE, shard.file, 0);
+            if (view == MAP_FAILED) throw io_error("map");
+            shard.data = static_cast<const unsigned char*>(view);
+#endif
 
             if (!shards_.empty() &&
                 token_at(shards_.back(), shards_.back().tokens - 1) != token_at(shard, 0))

@@ -2,15 +2,28 @@
 import ctypes as C
 from functools import lru_cache
 from pathlib import Path
+import sys
 
 import torch
 
 
+def _library_name():
+    if sys.platform == "win32":
+        return "_wish_cuda.dll"
+    if sys.platform.startswith("linux"):
+        return "_wish_cuda.so"
+    raise RuntimeError("WishTrain CUDA bindings support Linux and Windows only")
+
+
 @lru_cache(maxsize=1)
 def library():
-    path = Path(__file__).resolve().with_name("_wish_cuda.dll")
+    name = _library_name()
+    path = Path(__file__).resolve().with_name(name)
     if not path.is_file():
-        raise RuntimeError("Missing WishTrain CUDA library; run build_torch.cmd or use the complete wheel")
+        raise RuntimeError(
+            f"Missing {name}; build with CMake -DARGO_BUILD_BINDINGS=ON "
+            "(or build_torch.cmd on Windows) or use the complete wheel"
+        )
     lib = C.CDLL(str(path))
     lib.wish_abi.argtypes = []
     lib.wish_abi.restype = C.c_int

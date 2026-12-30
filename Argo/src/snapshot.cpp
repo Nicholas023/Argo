@@ -33,7 +33,9 @@
 #include <unistd.h>
 #endif
 
+#ifndef ARGO_SNAPSHOT_HOST_TEST
 #include <cuda_runtime.h>
+#endif
 
 namespace argo {
 namespace {
@@ -354,7 +356,7 @@ public:
 #else
         int fd = -1;
         do {
-            fd = ::open(path.c_str(), O_RDONLY | O_CLOEXEC);
+            fd = ::open(path.c_str(), O_RDONLY | O_CLOEXEC | O_NONBLOCK);
         } while (fd < 0 && errno == EINTR);
         if (fd < 0) fail("cannot open '" + path + "' for reading: " + os_error(errno));
         fd_ = fd;
@@ -649,12 +651,17 @@ void save_snapshot(const std::string& path, const std::string& signature, uint64
         uint64_t off = 0;
         while (off < uint64_t(span.bytes)) {
             const size_t take = size_t(std::min<uint64_t>(kChunk, uint64_t(span.bytes) - off));
+#ifdef ARGO_SNAPSHOT_HOST_TEST
+            // Only check_snapshot uses host-backed spans. The file format and I/O are identical.
+            std::memcpy(buffer.data(), static_cast<const Bytes*>(span.data) + size_t(off), take);
+#else
             const cudaError_t err = cudaMemcpy(
                 buffer.data(), static_cast<const Bytes*>(span.data) + size_t(off), take,
                 cudaMemcpyDeviceToHost);
             if (err != cudaSuccess)
                 fail("cudaMemcpy failed for state block '" + span.name + "': " +
                      std::string(cudaGetErrorString(err)));
+#endif
             out.write(buffer.data(), take);
             sha.update(buffer.data(), take);
             off += take;
@@ -770,12 +777,16 @@ void load_snapshot(const std::string& path, const std::string& signature, uint64
             const size_t take = size_t(std::min<uint64_t>(kChunk, bytes - off));
             in.read(buffer.data(), take);
             sha.update(buffer.data(), take);
+#ifdef ARGO_SNAPSHOT_HOST_TEST
+            std::memcpy(static_cast<Bytes*>(span.data) + size_t(off), buffer.data(), take);
+#else
             const cudaError_t err = cudaMemcpy(
                 static_cast<Bytes*>(span.data) + size_t(off), buffer.data(), take,
                 cudaMemcpyHostToDevice);
             if (err != cudaSuccess)
                 fail("cudaMemcpy failed for state block '" + span.name + "': " +
                      std::string(cudaGetErrorString(err)));
+#endif
             off += take;
         }
     }

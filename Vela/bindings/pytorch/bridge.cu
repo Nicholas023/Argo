@@ -4,8 +4,14 @@
 
 using B = vela::BFloat16;
 
+#if defined(_WIN32)
+#define VELA_API __declspec(dllexport)
+#else
+#define VELA_API __attribute__((visibility("default")))
+#endif
+
 // Borrow all buffers and the current stream. Never let C++ exceptions cross the ABI.
-extern "C" __declspec(dllexport) int vela_run(int b, int t, int h, int g,
+extern "C" VELA_API int vela_run(int b, int t, int h, int g,
     const B* q, const B* k, const B* v, B* o, float* lse, const B* dy,
     B* dq, B* dk, B* dv, void* scratch, size_t bytes, cudaStream_t stream,
     char* error, size_t capacity) noexcept {

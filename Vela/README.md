@@ -28,6 +28,14 @@
 
 ## 可选训练适配
 
-[PyTorch 绑定](bindings/pytorch/vela_torch.py) 使用当前 CUDA 流、支持一阶自动求导和选择性重算。先执行 `build.cmd` 更新静态库，再执行 `build_binding.cmd` 构建动态库，不改变原生静态库依赖。
+[PyTorch 绑定](bindings/pytorch/vela_torch.py) 使用当前 CUDA 流、支持一阶自动求导和选择性重算。Windows 可先执行 `build.cmd` 更新静态库，再执行 `build_binding.cmd` 构建 `build/vela_ops.dll`；Linux 或跨平台 CMake 构建使用 `-DARGO_BUILD_BINDINGS=ON`（默认 OFF）：
+
+```bash
+# 在 Vela/ 目录；顶层 Argo/ 配置时传同一个开关，产物仍写回各自组件目录
+cmake -S . -B build -DARGO_BUILD_BINDINGS=ON -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+```
+
+Linux 产物为 `build/vela_ops.so`，[Python 绑定](bindings/pytorch/vela_torch.py) 会按平台加载 `build/vela_ops.so` 或 `build/vela_ops.dll`。绑定默认不参与原生构建，不改变原生静态库依赖。更新绑定后可运行 `python tests/test_binding.py`；该测试需要 CUDA 版 PyTorch 和兼容 GPU。
 
 [Nik-120M 隔离训练对照](benchmarks/NIK120M.md) 包含单层结果、整模吞吐、峰值、算力口径与复测命令。门控与词表融合另用 `build_experiment.cmd` 构建，只用于基准。未替换 Argo 或 Nik 的正式训练路径。

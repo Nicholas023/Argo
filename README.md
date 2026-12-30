@@ -4,9 +4,21 @@
 
 Argo 是面向单张显卡的语言模型训练框架。它在训练前根据张量的使用时间分配显存，运行时复用同一块内存。可以先用 `plan` 检查模型是否符合预算，再用自己的语料训练、验证和断点续训。
 
-[快速上手](#快速上手) · [训练和续训](Argo/NATIVE.md) · [换卡与批量规划](Argo/AMPERE.md) · [数值验证](Argo/VALIDATION.md) · [许可](LICENSE)
+[快速上手](#快速上手) · [Ubuntu 部署与验收](UBUNTU.md) · [训练和续训](Argo/NATIVE.md) · [换卡与批量规划](Argo/AMPERE.md) · [数值验证](Argo/VALIDATION.md) · [许可](LICENSE)
 
 ## 快速上手
+
+### Ubuntu x86_64
+
+在仓库根目录使用 C++17、Ninja 和 CMake 3.24+。默认只运行主机回归，不需要 CUDA 或显卡。
+
+```bash
+bash Argo/build.sh host
+```
+
+在有兼容驱动和完整 CUDA Toolkit 的空闲机器上，用 `bash Argo/build.sh cuda` 编译原生训练器（默认 SM 8.6）。详见 [Ubuntu 22.04 / 24.04 指南](UBUNTU.md)，含可选 Python 绑定、合成短训与恢复检查。
+
+### Windows x64
 
 以下是经过验证的 Windows x64 构建路径。需要 VS 2022 Build Tools（桌面 C++、Windows SDK、CMake 工具组件中的 Ninja）、CUDA Toolkit 12.6（含 cuBLAS）及兼容驱动。GPU 测试需要支持 BF16 的 NVIDIA 显卡。主构建包含 SM 8.0 和 8.6 机器码，实机验证在 8.6 上完成。
 
@@ -35,7 +47,7 @@ if ($LASTEXITCODE) { throw "Build or GPU checks failed" }
 
 ## 单卡实测
 
-Nik-120M 配置，129,002,240 个参数，RTX 3050 Ti Laptop 4 GiB，序列长度 8192，梯度累积 1 次。每组预热 3 步、计时 32 步。
+Windows x64，Nik-120M 配置，129,002,240 个参数，RTX 3050 Ti Laptop 4 GiB，序列长度 8192，梯度累积 1 次。每组预热 3 步、计时 32 步。
 
 | 微批量 | 目标词元/步 | 词元/秒 | 训练内存池 | 整卡计时采样峰值 |
 | ---: | ---: | ---: | ---: | ---: |

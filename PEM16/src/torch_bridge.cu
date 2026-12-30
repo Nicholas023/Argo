@@ -5,7 +5,11 @@
 #include <cstdio>
 #include <exception>
 
+#if defined(_WIN32)
 #define API extern "C" __declspec(dllexport)
+#else
+#define API extern "C" __attribute__((visibility("default")))
+#endif
 using U64 = unsigned long long;
 using I8 = signed char;
 using U16 = unsigned short;

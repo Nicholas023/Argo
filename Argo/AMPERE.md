@@ -20,6 +20,8 @@
 
 ## 换卡步骤
 
+下列命令为 Windows 版。Ubuntu 请使用[Linux 构建与验收流程](../UBUNTU.md)，先在目标卡实测再决定批量。上面的性能数据来自 Windows，不是其他显卡或系统的实测值。
+
 1. 在目标机器准备 Windows x64、VS 2022、Ninja、带 cuBLAS 的 CUDA 12.6 和兼容驱动。在 Argo 目录执行下列命令。训练器与 Vela 的 Windows 构建均包含 SM 8.0、8.6 机器码和 compute_86 PTX。`cuobjdump` 已核实两种机器码；仅 8.6 经过实机验证。只支持单卡，不能把两张卡的显存相加。
 
 ```powershell

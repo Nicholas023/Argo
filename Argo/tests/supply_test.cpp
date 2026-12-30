@@ -67,7 +67,7 @@ struct TempDir {
 #ifdef _WIN32
         const unsigned long pid = GetCurrentProcessId();
 #else
-        const unsigned long pid = 0;
+        const unsigned long pid = static_cast<unsigned long>(::getpid());
 #endif
         for (int attempt = 0; attempt < 100; ++attempt) {
             const std::string name = "argo-supply-test-" + std::to_string(pid) + "-" +
@@ -233,6 +233,7 @@ void test_supply(const fs::path& dir) {
         const std::vector<std::string> one = utf8_paths({single});
         EXPECT_THROW(Supply(none, 8));
         EXPECT_THROW(Supply(absent, 8));
+        EXPECT_THROW(Supply(utf8_paths({dir}), 8));
         EXPECT_THROW(Supply(one, 0));
         EXPECT_THROW(Supply(one, -1));
         EXPECT_THROW(Supply(one, 65537));
@@ -385,6 +386,7 @@ void test_supply(const fs::path& dir) {
     check_all_reads({whole}, {1, 2, 3}, 8);
     check_all_reads({left, right}, {1, 2, 3}, 8);
     CHECK(signature_of({whole}, 8) != signature_of({left, right}, 8));
+    CHECK(signature_of({left, right}, 8) == "argo-supply-v1:a0b2e4e0a42b0baa");
 
     // Both orders are boundary-valid with equal sizes, yet signatures differ.
     const fs::path order_x = dir / "order-x.bin";
@@ -395,7 +397,7 @@ void test_supply(const fs::path& dir) {
     check_all_reads({order_y, order_x}, {7, 2, 7, 1, 7}, 8);
     CHECK(signature_of({order_x, order_y}, 8) != signature_of({order_y, order_x}, 8));
 
-    // Read-only mapping: writer open is denied while mapped, allowed after release.
+    // Windows denies writer opens; Linux excludes cooperating flock writers.
     const fs::path readonly = dir / "readonly.bin";
     write_tokens(readonly, {1, 2, 3});
     const std::string before = read_bytes(readonly);
@@ -411,6 +413,12 @@ void test_supply(const fs::path& dir) {
                                     FILE_ATTRIBUTE_NORMAL, nullptr);
         CHECK(writer == INVALID_HANDLE_VALUE);
         if (writer != INVALID_HANDLE_VALUE) CloseHandle(writer);
+#else
+        Supply reader2(names, 8);
+        const int fd = ::open(readonly.c_str(), O_RDWR | O_CLOEXEC);
+        CHECK(fd >= 0);
+        CHECK(::flock(fd, LOCK_EX | LOCK_NB) == -1 && errno == EWOULDBLOCK);
+        CHECK(::close(fd) == 0);
 #endif
     }
     CHECK(read_bytes(readonly) == before);
@@ -422,12 +430,23 @@ void test_supply(const fs::path& dir) {
         CHECK(writer != INVALID_HANDLE_VALUE);
         if (writer != INVALID_HANDLE_VALUE) CloseHandle(writer);
     }
+#else
+    {
+        const int fd = ::open(readonly.c_str(), O_RDWR | O_CLOEXEC);
+        CHECK(fd >= 0);
+        CHECK(::flock(fd, LOCK_EX | LOCK_NB) == 0);
+        EXPECT_THROW(Supply(utf8_paths({readonly}), 8));
+        CHECK(::close(fd) == 0);
+        const fs::path fifo = dir / "not-a-shard";
+        CHECK(::mkfifo(fifo.c_str(), 0600) == 0);
+        EXPECT_THROW(Supply(utf8_paths({fifo}), 8));
+    }
 #endif
 
     // UTF-8 narrow paths (workspace paths can contain non-ASCII characters).
-    const fs::path unicode_dir = dir / L"\u8bcd\u5143-\u5206\u7247";
+    const fs::path unicode_dir = dir / fs::u8path(u8"\u8bcd\u5143-\u5206\u7247");
     fs::create_directories(unicode_dir);
-    const fs::path unicode_file = unicode_dir / L"tokens.bin";
+    const fs::path unicode_file = unicode_dir / "tokens.bin";
     write_tokens(unicode_file, {4, 5, 6});
     check_all_reads({unicode_file}, {4, 5, 6}, 8);
 }

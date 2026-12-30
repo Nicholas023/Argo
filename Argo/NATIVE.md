@@ -4,6 +4,8 @@
 
 ## 1. 构建与检查
 
+Ubuntu 用户请先看[构建与验收指南](../UBUNTU.md)。下文使用 Windows PowerShell；Linux 从本目录调用 `./build/linux/argo`，训练参数和数据格式相同。
+
 Windows x64、VS 2022 Build Tools（桌面 C++、Windows SDK、CMake 工具组件中的 Ninja）、带 cuBLAS 的 CUDA 12.6。[PEM16](../PEM16/README.md) 和 [Vela](../Vela/README.md) 已随仓库提供，需保留与 `Argo/` 同级的布局。主构建包含 SM 8.0 和 8.6 机器码，实机验证为 8.6。`WISH_CUDA` 可指定完整 Toolkit 根目录，若运行时 DLL 不可见，将其 `bin` 加入当前终端 PATH。
 
 ```powershell

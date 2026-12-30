@@ -17,6 +17,10 @@ checkpoints/
 *.safetensors
 *.whl
 *.dll
+*.so
+*.so.*
+CMakeUserPresets.json
+cmake-build-*/
 *.exe
 *.pdb
 *.obj

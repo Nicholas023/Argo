@@ -21,6 +21,6 @@ PEM-16 每参数用 2 字节存储方向与尺度，另用 1 字节存储权重�
 
 ## 可选适配层
 
-`wishtrain` 0.1.0 维持原包名、API 和状态格式。详见 [Nik 接入与重建说明](PYTORCH.md)。`build_torch.cmd` 与原生构建分开，默认用 CUDA 13.0。安装前需自行构建。
+`wishtrain` 0.1.0 维持原包名、API 和状态格式。详见 [Nik 接入与重建说明](PYTORCH.md)。绑定默认不构建；在独立配置或 `add_subdirectory` 的父工程中传 `-DARGO_BUILD_BINDINGS=ON` 才会生成共享库。Linux 产物是 `wishtrain/_wish_cuda.so`，Windows 的 CMake 产物是 `wishtrain/_wish_cuda.dll`；Windows 也可继续用 `build_torch.cmd` 单独构建（默认 CUDA 13.0）。安装前需自行构建。
 
-本机的 `dist/`、DLL 和 `build/` 不纳入 Git。仅从源码检出时，原生使用不需要这些预编译文件。
+本机的 `dist/`、wheel、共享库（`.so`/`.dll`）和 `build/` 不纳入 Git。仅从源码检出时，原生使用不需要这些预编译文件。

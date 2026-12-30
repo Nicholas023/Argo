@@ -332,14 +332,19 @@ void generate(Options& opt) {
 } // namespace
 
 void run(const std::vector<string>& args) {
+#ifdef _WIN32
+    constexpr auto cli = "train.exe";
+#else
+    constexpr auto cli = "train";
+#endif
     if(args.empty() || args[0]=="--help" || args[0]=="help") {
         std::cout<<"WishTrain | native byte Transformer\n"
-          "train.exe info\n"
-          "train.exe train --data TEXT [--model tiny|small|120m] [--optim pem|adamw]\n"
+          <<cli<<" info\n"
+          <<cli<<" train --data TEXT [--model tiny|small|120m] [--optim pem|adamw]\n"
           "                [--steps N] [--lr RATE] [--decay RATE] [--seed N] [--accum N] [--context N]\n"
           "                [--save NEW_FILE [--every N]]\n"
-          "train.exe train --data TEXT --resume FILE --steps EXTRA_STEPS [--save NEW_FILE]\n"
-          "train.exe generate --load FILE [--prompt TEXT] [--length BYTES]\n";
+          <<cli<<" train --data TEXT --resume FILE --steps EXTRA_STEPS [--save NEW_FILE]\n"
+          <<cli<<" generate --load FILE [--prompt TEXT] [--length BYTES]\n";
         return;
     }
     Options opt(args);
@@ -356,6 +361,6 @@ void run(const std::vector<string>& args) {
         }
     } else if(args[0]=="train") train(opt);
     else if(args[0]=="generate") generate(opt);
-    else throw runtime_error("Unknown command. See train.exe --help");
+    else throw runtime_error(string("Unknown command. See ") + cli + " --help");
 }
 } // namespace wish

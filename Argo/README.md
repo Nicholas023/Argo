@@ -2,6 +2,7 @@
 
 Argo 是 C++17 / CUDA 单卡训练框架。新入口 `argo.exe` 训练固定形状的因果解码器，包括 Nik-120M；旧入口 `train.exe` 保留 WishTrain 0.1 字节模型、AdamW 对照和中文演示。两个入口的数据格式、配置和存档不通用。
 
+- [Ubuntu 构建与验收](../UBUNTU.md)：纯主机测试、CUDA 编译、合成数据短训与恢复。Linux 下两个入口分别为 `build/linux/argo` 和 `build/linux/train`。
 - [原生训练指南](NATIVE.md)：分片清单、从头训练、安全停止、断点恢复、适配新配置。
 - [四批实测与 Ampere 换卡指南](AMPERE.md)：[四批配置](nik120m-b4.cfg)、显存表、离线规划和验证步骤。
 - [六阶段验收与性能报告](VALIDATION.md) · [逐步原始数据](tests/nik120m.json) · [设计与验收标准](DESIGN.md)。

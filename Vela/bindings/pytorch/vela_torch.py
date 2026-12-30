@@ -1,7 +1,8 @@
 """Optional first-order PyTorch binding for Vela. Public tensor layout: BTHD."""
 import ctypes as ct
-from pathlib import Path
 from functools import lru_cache
+from pathlib import Path
+import sys
 
 import torch
 from torch import Tensor
@@ -9,9 +10,25 @@ from torch.autograd.function import once_differentiable
 from torch.utils.checkpoint import create_selective_checkpoint_contexts
 
 
+def _library_path():
+    if sys.platform == "win32":
+        name = "vela_ops.dll"
+    elif sys.platform.startswith("linux"):
+        name = "vela_ops.so"
+    else:
+        raise RuntimeError("Vela PyTorch binding supports Linux and Windows only")
+    return Path(__file__).resolve().parents[2] / "build" / name
+
+
 @lru_cache(None)
 def library():
-    dll = ct.CDLL(str(Path(__file__).resolve().parents[2] / "build" / "vela_ops.dll"))
+    path = _library_path()
+    if not path.is_file():
+        raise RuntimeError(
+            f"Missing Vela binding at {path}; build with CMake -DARGO_BUILD_BINDINGS=ON "
+            "(or build_binding.cmd on Windows)"
+        )
+    dll = ct.CDLL(str(path))
     dll.vela_run.argtypes = [ct.c_int]*4 + [ct.c_void_p]*10 + [
         ct.c_size_t, ct.c_void_p, ct.c_char_p, ct.c_size_t]
     dll.vela_run.restype = ct.c_int

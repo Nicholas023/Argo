@@ -8,7 +8,8 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-EXE = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT / "build/argo.exe"
+DEFAULT = ROOT / "build" / ("argo.exe" if sys.platform == "win32" else "linux/argo")
+EXE = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else DEFAULT
 
 
 def cli(*args, error=None):

@@ -14,6 +14,7 @@ import tempfile
 from time import perf_counter
 
 ROOT = Path(__file__).resolve().parents[1]
+EXE = ROOT / "build" / ("argo.exe" if sys.platform == "win32" else "linux/argo")
 NIK = Path(os.environ.get("ARGO_NIK", ROOT.parents[1] / "Nik-120M")).resolve()
 DATA = NIK / "r1_data/part00"
 sys.path.insert(0, str(NIK))
@@ -114,7 +115,7 @@ def benchmark(work, warmup, steps):
     count = warmup + steps
     with (DATA / "train.bin").open("rb") as data:
         train_hash = hashlib.sha256(data.read((count * MICRO + 1) * 2)).hexdigest()
-    args = [ROOT / "build/argo.exe", "train", "--config", CFG, "--train", DATA / "train.bin",
+    args = [EXE, "train", "--config", CFG, "--train", DATA / "train.bin",
             "--dev", DATA / "dev.bin", "--init", init, "--out", dest, "--stop-file", stop,
             "--updates", count, "--warmup-steps", warmup, "--eval-every", count, "--eval-batches", DEV]
 

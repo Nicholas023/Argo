@@ -32,14 +32,20 @@ using argo::Result;
 using argo::Span;
 using argo::Supply;
 
+#ifdef _WIN32
+#define ARGO_CLI "argo.exe"
+#else
+#define ARGO_CLI "argo"
+#endif
 const char* const kUsage =
     "usage:\n"
-    "  argo.exe plan --config <file>\n"
-    "  argo.exe manifest --config <file> --train <file> ... [--dev <file> ...]\n"
-    "  argo.exe train --config <file> --train <file> [--train <file> ...] [--manifest <file>]\n"
+    "  " ARGO_CLI " plan --config <file>\n"
+    "  " ARGO_CLI " manifest --config <file> --train <file> ... [--dev <file> ...]\n"
+    "  " ARGO_CLI " train --config <file> --train <file> [--train <file> ...] [--manifest <file>]\n"
     "      [--dev <file> ...] [--eval-every <n> --eval-batches <n>]\n"
     "      [--updates <n>] [--out <dir>] [--init <weights> | --resume <file>] [--save-every <n>]\n"
     "      [--stop-file <path>] [--warmup-steps <n>] [--perf <file>]\n";
+#undef ARGO_CLI
 
 struct Options {
     std::string command, config, out, init, resume, stop_file, perf, manifest;
@@ -276,7 +282,8 @@ int run_data(const Options& opt) {
     }
 
     const bool perf_on = !opt.perf.empty();
-    std::unique_ptr<std::FILE, decltype(&std::fclose)> perf(nullptr, &std::fclose);
+    const auto close_file = [](std::FILE* stream) { std::fclose(stream); };
+    std::unique_ptr<std::FILE, decltype(close_file)> perf(nullptr, close_file);
     if (perf_on) {
 #ifdef _WIN32
         perf.reset(_wfopen(fs::u8path(opt.perf).c_str(), L"wbx"));
