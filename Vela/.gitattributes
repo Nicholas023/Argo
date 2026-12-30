@@ -1,0 +1,4 @@
+*.cmd text eol=crlf
+*.txt text eol=lf
+*.cu text eol=lf
+*.cuh text eol=lf

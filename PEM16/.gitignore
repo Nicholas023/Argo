@@ -1,0 +1,10 @@
+/build/
+/cmake-build-*/
+*.obj
+*.pdb
+*.lib
+*.exe
+__pycache__/
+*.egg-info/
+/dist/
+/wishtrain/_wish_cuda.dll

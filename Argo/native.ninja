@@ -1,0 +1,44 @@
+builddir = build
+ampere = -gencode=arch=compute_80,code=sm_80 -gencode=arch=compute_86,code=sm_86 -gencode=arch=compute_86,code=compute_86
+rule cuda
+  command = nvcc -std=c++17 -O3 $ampere -Isrc -I../PEM16/src -I../Vela/include -Xcompiler=/MD -cudart=shared -c $in -o $out
+rule host
+  command = cmd /c cl /nologo /std:c++17 /O2 /EHsc /MD /utf-8 /Isrc /I../PEM16/src /I../Vela/include /I"%CUDA_PATH%\include" /c $in /Fo$out
+rule link
+  command = nvcc $ampere -cudart=shared -Xcompiler=/MD $in -lcublas -o $out
+
+build build/optim.obj: cuda ../PEM16/src/optim.cu | src/ops.cuh src/attention.cuh ../PEM16/src/optim.cuh src/model.hpp src/trainer.hpp
+build build/attention.obj: cuda src/attention.cu | src/ops.cuh src/attention.cuh ../PEM16/src/optim.cuh src/model.hpp src/trainer.hpp
+build build/ops.obj: cuda src/ops.cu | src/ops.cuh src/attention.cuh ../PEM16/src/optim.cuh src/model.hpp src/trainer.hpp
+build build/model.obj: cuda src/model.cu | src/layout.hpp src/ops.cuh src/attention.cuh ../PEM16/src/optim.cuh src/model.hpp src/trainer.hpp
+build build/trainer.obj: host src/trainer.cpp | src/ops.cuh src/attention.cuh ../PEM16/src/optim.cuh src/model.hpp src/trainer.hpp
+build build/main.obj: host src/main.cpp | src/ops.cuh src/attention.cuh ../PEM16/src/optim.cuh src/model.hpp src/trainer.hpp
+build build/check.obj: host tests/check.cpp | src/ops.cuh src/attention.cuh ../PEM16/src/optim.cuh src/model.hpp src/trainer.hpp
+build build/optim_test.obj: cuda ../PEM16/tests/optim_test.cu | src/ops.cuh src/attention.cuh ../PEM16/src/optim.cuh src/model.hpp src/trainer.hpp
+build build/ops_test.obj: cuda tests/ops_test.cu | src/ops.cuh src/attention.cuh ../PEM16/src/optim.cuh src/model.hpp src/trainer.hpp
+build build/attention_test.obj: cuda tests/attention_test.cu | src/ops.cuh src/attention.cuh ../PEM16/src/optim.cuh src/model.hpp src/trainer.hpp
+build build/train.exe: link build/optim.obj build/attention.obj build/ops.obj build/model.obj build/trainer.obj build/main.obj
+build build/check_wish.exe: link build/optim.obj build/attention.obj build/ops.obj build/model.obj build/trainer.obj build/check.obj build/optim_test.obj build/ops_test.obj build/attention_test.obj
+
+build build/vela_plan.obj: cuda ../Vela/src/core/attention_plan.cu | ../Vela/include/vela/attention.hpp ../Vela/src/primitives/tile.cuh ../Vela/src/core/forward_launch.cuh ../Vela/include/vela/limits.hpp
+build build/vela_forward.obj: cuda ../Vela/src/kernels/forward_baseline.cu | ../Vela/include/vela/attention.hpp ../Vela/src/primitives/tile.cuh ../Vela/src/core/forward_launch.cuh ../Vela/include/vela/limits.hpp
+build build/vela_attention.obj: cuda ../Vela/src/kernels/attention.cu | ../Vela/include/vela/attention.hpp ../Vela/src/primitives/tile.cuh ../Vela/src/core/forward_launch.cuh ../Vela/include/vela/limits.hpp
+build build/layers.obj: cuda src/layers.cu | src/layers.cuh src/capabilities.hpp ../Vela/include/vela/limits.hpp
+build build/rotary.obj: cuda src/rotary.cu | src/rotary.cuh src/capabilities.hpp ../Vela/include/vela/limits.hpp
+build build/reduce.obj: cuda src/reduce.cu | src/reduce.cuh
+build build/decoder.obj: host src/decoder.cpp | src/decoder.hpp src/tensor.hpp src/layout.hpp src/layers.cuh src/rotary.cuh src/reduce.cuh ../PEM16/src/optim.cuh ../Vela/include/vela/attention.hpp ../Vela/include/vela/limits.hpp
+build build/config.obj: host src/config.cpp | src/decoder.hpp src/capabilities.hpp ../Vela/include/vela/limits.hpp
+build build/snapshot.obj: host src/snapshot.cpp | src/decoder.hpp src/snapshot.hpp
+build build/runner.obj: host src/runner.cpp | src/decoder.hpp src/supply.hpp src/snapshot.hpp src/capabilities.hpp ../Vela/include/vela/limits.hpp
+build build/layout_test.obj: host tests/layout_test.cpp | src/layout.hpp
+build build/supply_test.obj: host tests/supply_test.cpp | src/supply.hpp src/capabilities.hpp ../Vela/include/vela/limits.hpp
+build build/check_layout.exe: link build/layout_test.obj
+build build/check_supply.exe: link build/supply_test.obj
+build build/argo.exe: link build/runner.obj build/config.obj build/decoder.obj build/snapshot.obj build/optim.obj build/layers.obj build/reduce.obj build/rotary.obj build/vela_plan.obj build/vela_forward.obj build/vela_attention.obj
+build build/decoder_test.obj: host tests/decoder_test.cpp | src/decoder.hpp src/tensor.hpp src/layers.cuh
+build build/check_decoder.exe: link build/decoder_test.obj build/config.obj build/decoder.obj build/snapshot.obj build/optim.obj build/layers.obj build/reduce.obj build/rotary.obj build/vela_plan.obj build/vela_forward.obj build/vela_attention.obj
+default build/check_decoder.exe
+build build/legacy_fixture.obj: host tests/legacy_fixture.cpp | src/model.hpp
+build build/legacy_fixture.exe: link build/legacy_fixture.obj build/model.obj build/attention.obj build/ops.obj build/optim.obj
+default build/legacy_fixture.exe
+default build/train.exe build/check_wish.exe build/argo.exe build/check_layout.exe build/check_supply.exe

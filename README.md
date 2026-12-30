@@ -1,0 +1,51 @@
+# Argo
+
+**Native C++17 / CUDA training for a single GPU.** Argo combines a fixed-shape Transformer trainer, Vela causal attention and the PEM-16 optimizer. The native path does not require Python or PyTorch. [Noncommercial license](LICENSE).
+
+Argo 是面向单张显卡的语言模型训练框架。它在训练前根据张量的使用时间分配显存，运行时复用同一块内存。可以先用 `plan` 检查模型是否符合预算，再用自己的语料训练、验证和断点续训。
+
+[快速上手](#快速上手) · [训练和续训](Argo/NATIVE.md) · [换卡与批量规划](Argo/AMPERE.md) · [数值验证](Argo/VALIDATION.md) · [许可](LICENSE)
+
+## 快速上手
+
+以下是经过验证的 Windows x64 构建路径。需要 VS 2022 Build Tools（桌面 C++、Windows SDK、CMake 工具组件中的 Ninja）、CUDA Toolkit 12.6（含 cuBLAS）及兼容驱动。GPU 测试需要支持 BF16 的 NVIDIA 显卡。主构建包含 SM 8.0 和 8.6 机器码，实机验证在 8.6 上完成。
+
+```powershell
+git clone https://github.com/Nicholas023/Argo.git
+cd Argo
+cd .\Argo
+./build.cmd test
+if ($LASTEXITCODE) { throw "Build or GPU checks failed" }
+./build/argo.exe plan --config nik120m-b4.cfg
+```
+
+首次 `cd` 进入仓库，第二次进入训练器目录。三个组件都在仓库内，无需拉取子模块。若 CUDA 不在默认目录，构建前设置 `$env:WISH_CUDA`，并确保所用工具包的 `bin` 已加入当前终端的 `PATH`。只想查看内存布局时，将 `./build.cmd test` 改为 `./build.cmd`；`plan` 不分配 GPU 显存，也不启动训练。
+
+- **跑一次训练与恢复**：按[原生示例](Argo/NATIVE.md)生成合成词元，用小模型训练两步，再恢复并追加两步。无需下载模型或语料。
+- **直接试一段文本**：[字节模型演示](Argo/README.md)使用随附的短文本。它和原生解码器的语料、配置与存档格式不同。
+- **调整显存**：从[四批配置](Argo/nik120m-b4.cfg)或[三批配置](Argo/nik120m.cfg)开始。`budget` 只限制训练内存池，需另给驱动、库和其他应用预留空间。
+
+## 组件
+
+| 目录 | 内容 |
+| --- | --- |
+| [Argo](Argo/README.md) | 固定形状解码器、手写前反向、显存规划、分片读取和快照恢复 |
+| [Vela](Vela/README.md) | BF16 因果注意力、分组查询注意力（GQA）、确定性反向及可选 PyTorch 绑定 |
+| [PEM16](PEM16/README.md) | PEM-16、AdamW 对照、原生测试与可选 [WishTrain 适配](PEM16/PYTORCH.md) |
+
+## 单卡实测
+
+Nik-120M 配置，129,002,240 个参数，RTX 3050 Ti Laptop 4 GiB，序列长度 8192，梯度累积 1 次。每组预热 3 步、计时 32 步。
+
+| 微批量 | 目标词元/步 | 词元/秒 | 训练内存池 | 整卡计时采样峰值 |
+| ---: | ---: | ---: | ---: | ---: |
+| [3](Argo/tests/nik120m.json) | 24,576 | 12,226 | 2,462.82 MiB | 2,848.09 MiB |
+| [4](Argo/tests/nik120m-b4.json) | 32,768 | 12,241 | 2,994.87 MiB | 3,398.48 MiB |
+
+四批每步处理的词元多三分之一，吞吐基本持平。整卡采样包括其他进程，也可能错过瞬时峰值。短测不能说明长期收敛性；其他批量的[离线规划](Argo/AMPERE.md)不是硬件实测。
+
+仓库提供源码、测试、配置、演示文本和基准记录，不分发预训练权重、正式语料或预编译二进制文件。历史 Nik 对照脚本需要外部模型模块和相应数据，详见[复测条件](Argo/VALIDATION.md)。原生构建和合成数据示例不需要它们。
+
+## 许可
+
+本仓库中的 Argo、Vela 和 PEM16 采用 [PolyForm Noncommercial License 1.0.0](LICENSE)（SPDX：`PolyForm-Noncommercial-1.0.0`）。源码公开，使用、修改与分发须遵守许可条款。本许可不授予商业使用权，不属于 OSI 批准的开源许可。外部依赖遵循各自许可。

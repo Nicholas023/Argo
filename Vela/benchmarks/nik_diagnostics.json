@@ -1,0 +1,482 @@
+{
+  "single_layer": [
+    {
+      "mode": "efficient",
+      "median_ms": [
+        18.92454433441162,
+        114.74176025390625,
+        133.68576049804688
+      ],
+      "extra_mib": 290.3203125,
+      "repeats": 20,
+      "bitwise": true
+    },
+    {
+      "mode": "vela",
+      "median_ms": [
+        15.312895774841309,
+        42.5031681060791,
+        57.7520637512207
+      ],
+      "extra_mib": 98.25,
+      "repeats": 20,
+      "bitwise": true,
+      "relative_l2": [
+        0.000987096456810832,
+        0.003619659226387739,
+        0.004031833726912737,
+        0.002705786842852831
+      ]
+    },
+    {
+      "mode": "cudnn-gqa",
+      "error": "No available kernel. Aborting execution."
+    },
+    {
+      "mode": "cudnn-repeat",
+      "error": "No available kernel. Aborting execution."
+    }
+  ],
+  "device": {
+    "gemm": [
+      {
+        "mnk": [
+          4096,
+          4096,
+          4096
+        ],
+        "repeats": 24,
+        "ms": [
+          4.773248036702474,
+          4.586922645568848,
+          4.453290621439616,
+          4.466346740722656,
+          4.466218630472819
+        ],
+        "tflops": 30.77211901594598
+      },
+      {
+        "mnk": [
+          24576,
+          1280,
+          768
+        ],
+        "repeats": 50,
+        "ms": [
+          1.7438720703125,
+          1.754501190185547,
+          1.7520845031738281,
+          1.7520025634765626,
+          1.7871871948242188
+        ],
+        "tflops": 27.577655068847
+      },
+      {
+        "mnk": [
+          24576,
+          4096,
+          768
+        ],
+        "repeats": 16,
+        "ms": [
+          5.863999843597412,
+          5.795008182525635,
+          5.752255916595459,
+          5.793920040130615,
+          5.787456035614014
+        ],
+        "tflops": 26.68639221547047
+      },
+      {
+        "mnk": [
+          512,
+          36864,
+          768
+        ],
+        "repeats": 64,
+        "ms": [
+          1.0660159587860107,
+          1.0600160360336304,
+          1.060096025466919,
+          1.0581120252609253,
+          1.0584319829940796
+        ],
+        "tflops": 27.34961383837048
+      }
+    ],
+    "copy_ms": [
+      2.980288028717041,
+      2.9786880016326904,
+      2.9791359901428223,
+      2.980288028717041,
+      2.978976011276245
+    ],
+    "copy_rw_gbs": 180.21027364187626
+  },
+  "baseline": {
+    "options": {
+      "mode": "efficient",
+      "chunk": 512,
+      "steps": 1,
+      "warmup": 1,
+      "trace": true,
+      "keep": 16
+    },
+    "trace": {
+      "span_ms": 4003.29863,
+      "active_ms": 3987.969996,
+      "entries": 4029,
+      "top": [
+        [
+          "_Z52fmha_cutlassB_bf16_aligned_64x64_k64_seqaligned_sm80N22PyTorchMemEffAttention23AttentionBackwardKernelIN7cutlass4arc",
+          [
+            16,
+            1785.5914209999996
+          ]
+        ],
+        [
+          "_Z40fmha_cutlassF_bf16_aligned_64x64_rf_sm80N22PyTorchMemEffAttention15AttentionKernelIN7cutlass10bfloat16_tENS1_4arch4S",
+          [
+            16,
+            291.89518599999997
+          ]
+        ],
+        [
+          "_ZN7cutlass7Kernel2I68cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_256x128_32x3_tn_align8EEvNT_6ParamsE",
+          [
+            48,
+            210.34950999999995
+          ]
+        ],
+        [
+          "_ZN2at6native18elementwise_kernelILi128ELi4EZNS0_22gpu_kernel_impl_nocastINS0_13BinaryFunctorIN3c108BFloat16ES5_S5_NS0_1",
+          [
+            432,
+            177.49831199999988
+          ]
+        ],
+        [
+          "ampere_bf16_s16816gemm_bf16_256x128_ldg8_f2f_stages_32x3_nn",
+          [
+            64,
+            149.47929499999998
+          ]
+        ],
+        [
+          "_ZN2at6native18elementwise_kernelILi128ELi4EZNS0_22gpu_kernel_impl_nocastIZZZNS0_23direct_copy_kernel_cudaERNS_18TensorI",
+          [
+            400,
+            112.97692600000002
+          ]
+        ],
+        [
+          "ampere_bf16_s16816gemm_bf16_256x128_ldg8_f2f_stages_32x3_nt",
+          [
+            32,
+            112.91731
+          ]
+        ],
+        [
+          "ampere_s16816gemm_bf16_256x128_ldg8_stages_32x3_nt",
+          [
+            64,
+            107.63339399999995
+          ]
+        ],
+        [
+          "_ZN2at6native29vectorized_elementwise_kernelILi4ENS0_11FillFunctorIN3c108BFloat16EEESt5arrayIPcLy1EEEEviT0_T1_",
+          [
+            745,
+            106.65142400000006
+          ]
+        ],
+        [
+          "_ZN2at6native29vectorized_elementwise_kernelILi4ENS0_15CUDAFunctor_addIN3c108BFloat16EEESt5arrayIPcLy3EEEEviT0_T1_",
+          [
+            305,
+            104.85960999999986
+          ]
+        ],
+        [
+          "ampere_bf16_s16816gemm_bf16_256x128_ldg8_f2f_stages_32x3_tn",
+          [
+            80,
+            97.36114699999997
+          ]
+        ],
+        [
+          "_ZN2at6native53_GLOBAL__N__87a90936_20_layer_norm_kernel_cu_3ff0b71f28vectorized_layer_norm_kernelIN3c108BFloat16EfLb1EE",
+          [
+            129,
+            95.35712000000004
+          ]
+        ],
+        [
+          "_ZN2at6native43_GLOBAL__N__c5dc35cd_10_SoftMax_cu_0af7be2120cunn_SoftMaxBackwardILi4EfffNS1_26LogSoftMaxBackwardEpilogue",
+          [
+            48,
+            79.38776
+          ]
+        ],
+        [
+          "_ZN2at6native43_GLOBAL__N__c5dc35cd_10_SoftMax_cu_0af7be2119cunn_SoftMaxForwardILi4EfffNS1_25LogSoftMaxForwardEpilogueEE",
+          [
+            48,
+            78.54880799999998
+          ]
+        ],
+        [
+          "_ZN2at6native18elementwise_kernelILi128ELi4EZNS0_22gpu_kernel_impl_nocastIZZZNS0_62_GLOBAL__N__bd18916b_23_ActivationSil",
+          [
+            48,
+            64.764986
+          ]
+        ],
+        [
+          "ampere_s16816gemm_bf16_256x128_ldg8_stages_32x3_nn",
+          [
+            48,
+            62.04584599999998
+          ]
+        ],
+        [
+          "_ZN2at6native53_GLOBAL__N__87a90936_20_layer_norm_kernel_cu_3ff0b71f39layer_norm_grad_input_kernel_vectorizedIN3c108BFlo",
+          [
+            65,
+            55.22843099999998
+          ]
+        ],
+        [
+          "_ZN2at6native40_GLOBAL__N__0b46c3ea_8_Shape_cu_85d9f36c30CatArrayBatchedCopy_vectorizedINS1_10OpaqueTypeILj2EEEjLi3ELi12",
+          [
+            32,
+            46.90946400000001
+          ]
+        ],
+        [
+          "_ZN2at6native29vectorized_elementwise_kernelILi4ENS0_11FillFunctorIfEESt5arrayIPcLy1EEEEviT0_T1_",
+          [
+            360,
+            40.89517499999997
+          ]
+        ],
+        [
+          "ampere_bf16_s1688gemm_bf16_128x128_ldg8_f2f_stages_32x1_tn",
+          [
+            32,
+            34.627998999999996
+          ]
+        ]
+      ]
+    },
+    "step": {
+      "step": 2,
+      "wall_ms": 4008.4274999971967,
+      "loss": 10.666897773742676,
+      "norm": 16.5765323638916,
+      "cumulative_peaks": [
+        2384.7392578125,
+        2384.7392578125,
+        2803.4287109375
+      ],
+      "attention_calls": null,
+      "peak": 2803.4287109375,
+      "reserved": 3368,
+      "ms": [
+        4.046720027923584,
+        695.1386108398438,
+        474.611328125,
+        2816.798095703125,
+        16.397247314453125
+      ]
+    }
+  },
+  "attention_only": {
+    "options": {
+      "mode": "vela",
+      "chunk": 512,
+      "steps": 1,
+      "warmup": 1,
+      "trace": true,
+      "keep": 16
+    },
+    "trace": {
+      "span_ms": 2797.975663,
+      "active_ms": 2783.373513,
+      "entries": 4045,
+      "top": [
+        [
+          "_ZN4vela45_GLOBAL__N__2d00cb31_12_attention_cu_1e2a91ca7kv_rowsENS_15AttentionConfigENS_12BackwardArgsE",
+          [
+            16,
+            377.70254
+          ]
+        ],
+        [
+          "_ZN4vela45_GLOBAL__N__2d00cb31_12_attention_cu_1e2a91ca10query_rowsILb1EEEvNS_15AttentionConfigEPK13__nv_bfloat16S5_S5_P",
+          [
+            16,
+            256.6972360000001
+          ]
+        ],
+        [
+          "_ZN4vela45_GLOBAL__N__2d00cb31_12_attention_cu_1e2a91ca10query_rowsILb0EEEvNS_15AttentionConfigEPK13__nv_bfloat16S5_S5_P",
+          [
+            16,
+            221.376743
+          ]
+        ],
+        [
+          "_ZN7cutlass7Kernel2I68cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_256x128_32x3_tn_align8EEvNT_6ParamsE",
+          [
+            48,
+            217.04252900000003
+          ]
+        ],
+        [
+          "_ZN2at6native18elementwise_kernelILi128ELi4EZNS0_22gpu_kernel_impl_nocastINS0_13BinaryFunctorIN3c108BFloat16ES5_S5_NS0_1",
+          [
+            432,
+            175.9544079999999
+          ]
+        ],
+        [
+          "ampere_bf16_s16816gemm_bf16_256x128_ldg8_f2f_stages_32x3_nn",
+          [
+            64,
+            157.13656099999997
+          ]
+        ],
+        [
+          "ampere_bf16_s16816gemm_bf16_256x128_ldg8_f2f_stages_32x3_nt",
+          [
+            32,
+            118.964575
+          ]
+        ],
+        [
+          "_ZN2at6native18elementwise_kernelILi128ELi4EZNS0_22gpu_kernel_impl_nocastIZZZNS0_23direct_copy_kernel_cudaERNS_18TensorI",
+          [
+            416,
+            110.5330099999999
+          ]
+        ],
+        [
+          "ampere_s16816gemm_bf16_256x128_ldg8_stages_32x3_nt",
+          [
+            64,
+            106.88580200000001
+          ]
+        ],
+        [
+          "_ZN2at6native29vectorized_elementwise_kernelILi4ENS0_15CUDAFunctor_addIN3c108BFloat16EEESt5arrayIPcLy3EEEEviT0_T1_",
+          [
+            305,
+            105.51612799999994
+          ]
+        ],
+        [
+          "ampere_bf16_s16816gemm_bf16_256x128_ldg8_f2f_stages_32x3_tn",
+          [
+            80,
+            100.987602
+          ]
+        ],
+        [
+          "_ZN2at6native53_GLOBAL__N__87a90936_20_layer_norm_kernel_cu_3ff0b71f28vectorized_layer_norm_kernelIN3c108BFloat16EfLb1EE",
+          [
+            129,
+            99.32595600000003
+          ]
+        ],
+        [
+          "_ZN2at6native29vectorized_elementwise_kernelILi4ENS0_11FillFunctorIN3c108BFloat16EEESt5arrayIPcLy1EEEEviT0_T1_",
+          [
+            761,
+            98.01882099999996
+          ]
+        ],
+        [
+          "_ZN2at6native43_GLOBAL__N__c5dc35cd_10_SoftMax_cu_0af7be2120cunn_SoftMaxBackwardILi4EfffNS1_26LogSoftMaxBackwardEpilogue",
+          [
+            48,
+            79.24843200000002
+          ]
+        ],
+        [
+          "_ZN2at6native43_GLOBAL__N__c5dc35cd_10_SoftMax_cu_0af7be2119cunn_SoftMaxForwardILi4EfffNS1_25LogSoftMaxForwardEpilogueEE",
+          [
+            48,
+            78.903314
+          ]
+        ],
+        [
+          "_ZN2at6native18elementwise_kernelILi128ELi4EZNS0_22gpu_kernel_impl_nocastIZZZNS0_62_GLOBAL__N__bd18916b_23_ActivationSil",
+          [
+            48,
+            64.691288
+          ]
+        ],
+        [
+          "ampere_s16816gemm_bf16_256x128_ldg8_stages_32x3_nn",
+          [
+            48,
+            61.757457999999986
+          ]
+        ],
+        [
+          "_ZN2at6native53_GLOBAL__N__87a90936_20_layer_norm_kernel_cu_3ff0b71f39layer_norm_grad_input_kernel_vectorizedIN3c108BFlo",
+          [
+            65,
+            59.963775000000005
+          ]
+        ],
+        [
+          "_ZN2at6native40_GLOBAL__N__0b46c3ea_8_Shape_cu_85d9f36c30CatArrayBatchedCopy_vectorizedINS1_10OpaqueTypeILj2EEEjLi3ELi12",
+          [
+            32,
+            46.90587600000001
+          ]
+        ],
+        [
+          "_ZN2at6native29vectorized_elementwise_kernelILi4ENS0_11FillFunctorIfEESt5arrayIPcLy1EEEEviT0_T1_",
+          [
+            360,
+            41.315003999999966
+          ]
+        ]
+      ]
+    },
+    "step": {
+      "step": 2,
+      "wall_ms": 2801.282100001117,
+      "loss": 10.666879653930664,
+      "norm": 16.574199676513672,
+      "cumulative_peaks": [
+        2386.6142578125,
+        2386.6142578125,
+        2758.0537109375
+      ],
+      "attention_calls": [
+        16,
+        16
+      ],
+      "peak": 2758.0537109375,
+      "reserved": 3272,
+      "ms": [
+        2.889631986618042,
+        620.3192138671875,
+        473.626953125,
+        1686.518310546875,
+        17.270240783691406
+      ]
+    }
+  },
+  "unit_test": [
+    "gate relL2 output,dx [0.0, 0.0]",
+    "1 head relL2 loss,dx,dw [0.0, 0.0, 0.0]",
+    "519 head relL2 loss,dx,dw [0.0, 2.2712445570505224e-05, 9.544193062538397e-07]",
+    "1025 head relL2 loss,dx,dw [8.961225006487439e-08, 6.983425919315778e-06, 1.0828405265783658e-06]",
+    "PASS"
+  ]
+}

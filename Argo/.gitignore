@@ -1,0 +1,10 @@
+/build/
+/cmake-build-*/
+/runs/
+*.ckpt
+*.partial/
+/wish-check-*/
+*.obj
+*.pdb
+*.lib
+*.exe

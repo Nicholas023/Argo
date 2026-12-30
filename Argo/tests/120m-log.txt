@@ -1,0 +1,131 @@
+trial 1 | pem | before launch: 3724 MiB, 0 %, 48.16, 6.54 W
+build\train.exe train --data data/story.txt --model 120m --optim pem --steps 40 --accum 2
+PEM-16  params=120913920  T=256 C=768 H=12 L=17  accum=2  lr=0.0001  seed=2026
+pool=941.01 MiB  CUDA free=3295.70 MiB
+train bytes=1776  start=0  extra steps=40
+validation skipped (short file)
+step 1  loss=5.68209  grad_norm=43.33329
+step 3  loss=4.83123  grad_norm=62.07795
+step 4  loss=3.91112  grad_norm=11.74144
+step 8  loss=3.27992  grad_norm=76.66734
+step 12  loss=1.20726  grad_norm=14.91941
+step 16  loss=0.72638  grad_norm=3.87292
+step 20  loss=0.71474  grad_norm=3.59599
+step 24  loss=0.63454  grad_norm=2.40481
+step 28  loss=0.59740  grad_norm=2.52195
+step 32  loss=0.62305  grad_norm=2.67447
+step 36  loss=0.55893  grad_norm=2.13117
+step 40  loss=0.56126  grad_norm=2.49090
+throughput=9351.86 bytes/s (37 timed steps)  CUDA free drop (sampled)=966.00 MiB
+validation skipped (short file)
+Not saved (supply --save FILE to keep this run).
+
+trial 2 | adamw | before launch: 3731 MiB, 0 %, 52.47, 46.31 W
+build\train.exe train --data data/story.txt --model 120m --optim adamw --steps 40 --accum 2
+AdamW  params=120913920  T=256 C=768 H=12 L=17  accum=2  lr=0.0001  seed=2026
+pool=1632.89 MiB  CUDA free=3295.70 MiB
+train bytes=1776  start=0  extra steps=40
+validation skipped (short file)
+step 1  loss=5.68209  grad_norm=43.33329
+step 3  loss=4.84522  grad_norm=50.34561
+step 4  loss=3.94646  grad_norm=10.59054
+step 8  loss=2.36095  grad_norm=19.22545
+step 12  loss=0.83947  grad_norm=7.16988
+step 16  loss=0.63130  grad_norm=3.10428
+step 20  loss=0.57666  grad_norm=2.70633
+step 24  loss=0.57899  grad_norm=2.40212
+step 28  loss=0.50089  grad_norm=1.56433
+step 32  loss=0.52880  grad_norm=1.60091
+step 36  loss=0.48658  grad_norm=1.39713
+step 40  loss=0.47088  grad_norm=1.67202
+throughput=8311.85 bytes/s (37 timed steps)  CUDA free drop (sampled)=1658.00 MiB
+validation skipped (short file)
+Not saved (supply --save FILE to keep this run).
+
+trial 3 | adamw | before launch: 3734 MiB, 0 %, 53.00, 34.83 W
+build\train.exe train --data data/story.txt --model 120m --optim adamw --steps 40 --accum 2
+AdamW  params=120913920  T=256 C=768 H=12 L=17  accum=2  lr=0.0001  seed=2026
+pool=1632.89 MiB  CUDA free=3295.70 MiB
+train bytes=1776  start=0  extra steps=40
+validation skipped (short file)
+step 1  loss=5.68209  grad_norm=43.33329
+step 3  loss=4.84522  grad_norm=50.34561
+step 4  loss=3.94646  grad_norm=10.59054
+step 8  loss=2.36095  grad_norm=19.22545
+step 12  loss=0.83947  grad_norm=7.16988
+step 16  loss=0.63130  grad_norm=3.10428
+step 20  loss=0.57666  grad_norm=2.70633
+step 24  loss=0.57899  grad_norm=2.40212
+step 28  loss=0.50089  grad_norm=1.56433
+step 32  loss=0.52880  grad_norm=1.60091
+step 36  loss=0.48658  grad_norm=1.39713
+step 40  loss=0.47088  grad_norm=1.67202
+throughput=8293.55 bytes/s (37 timed steps)  CUDA free drop (sampled)=1658.00 MiB
+validation skipped (short file)
+Not saved (supply --save FILE to keep this run).
+
+trial 4 | pem | before launch: 3734 MiB, 0 %, 53.59, 40.44 W
+build\train.exe train --data data/story.txt --model 120m --optim pem --steps 40 --accum 2
+PEM-16  params=120913920  T=256 C=768 H=12 L=17  accum=2  lr=0.0001  seed=2026
+pool=941.01 MiB  CUDA free=3295.70 MiB
+train bytes=1776  start=0  extra steps=40
+validation skipped (short file)
+step 1  loss=5.68209  grad_norm=43.33329
+step 3  loss=4.83123  grad_norm=62.07795
+step 4  loss=3.91112  grad_norm=11.74144
+step 8  loss=3.27992  grad_norm=76.66734
+step 12  loss=1.20726  grad_norm=14.91941
+step 16  loss=0.72638  grad_norm=3.87292
+step 20  loss=0.71474  grad_norm=3.59599
+step 24  loss=0.63454  grad_norm=2.40481
+step 28  loss=0.59740  grad_norm=2.52195
+step 32  loss=0.62305  grad_norm=2.67447
+step 36  loss=0.55893  grad_norm=2.13117
+step 40  loss=0.56126  grad_norm=2.49090
+throughput=9420.42 bytes/s (37 timed steps)  CUDA free drop (sampled)=966.00 MiB
+validation skipped (short file)
+Not saved (supply --save FILE to keep this run).
+
+trial 5 | pem | before launch: 3726 MiB, 0 %, 54.19, 38.82 W
+build\train.exe train --data data/story.txt --model 120m --optim pem --steps 40 --accum 2
+PEM-16  params=120913920  T=256 C=768 H=12 L=17  accum=2  lr=0.0001  seed=2026
+pool=941.01 MiB  CUDA free=3295.70 MiB
+train bytes=1776  start=0  extra steps=40
+validation skipped (short file)
+step 1  loss=5.68209  grad_norm=43.33329
+step 3  loss=4.83123  grad_norm=62.07795
+step 4  loss=3.91112  grad_norm=11.74144
+step 8  loss=3.27992  grad_norm=76.66734
+step 12  loss=1.20726  grad_norm=14.91941
+step 16  loss=0.72638  grad_norm=3.87292
+step 20  loss=0.71474  grad_norm=3.59599
+step 24  loss=0.63454  grad_norm=2.40481
+step 28  loss=0.59740  grad_norm=2.52195
+step 32  loss=0.62305  grad_norm=2.67447
+step 36  loss=0.55893  grad_norm=2.13117
+step 40  loss=0.56126  grad_norm=2.49090
+throughput=9403.84 bytes/s (37 timed steps)  CUDA free drop (sampled)=966.00 MiB
+validation skipped (short file)
+Not saved (supply --save FILE to keep this run).
+
+trial 6 | adamw | before launch: 3731 MiB, 0 %, 54.91, 40.06 W
+build\train.exe train --data data/story.txt --model 120m --optim adamw --steps 40 --accum 2
+AdamW  params=120913920  T=256 C=768 H=12 L=17  accum=2  lr=0.0001  seed=2026
+pool=1632.89 MiB  CUDA free=3295.70 MiB
+train bytes=1776  start=0  extra steps=40
+validation skipped (short file)
+step 1  loss=5.68209  grad_norm=43.33329
+step 3  loss=4.84522  grad_norm=50.34561
+step 4  loss=3.94646  grad_norm=10.59054
+step 8  loss=2.36095  grad_norm=19.22545
+step 12  loss=0.83947  grad_norm=7.16988
+step 16  loss=0.63130  grad_norm=3.10428
+step 20  loss=0.57666  grad_norm=2.70633
+step 24  loss=0.57899  grad_norm=2.40212
+step 28  loss=0.50089  grad_norm=1.56433
+step 32  loss=0.52880  grad_norm=1.60091
+step 36  loss=0.48658  grad_norm=1.39713
+step 40  loss=0.47088  grad_norm=1.67202
+throughput=8304.70 bytes/s (37 timed steps)  CUDA free drop (sampled)=1658.00 MiB
+validation skipped (short file)
+Not saved (supply --save FILE to keep this run).
