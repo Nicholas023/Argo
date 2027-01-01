@@ -1,0 +1,43 @@
+# Run from the dev root: ninja -f pt-linux.ninja -j1. No CUDA or downloads.
+builddir = build/pt-linux
+rule cc
+  command = TMPDIR=$builddir g++ -O2 -std=c++17 -pthread -DARGO_PT_CPU -DARGO_SNAPSHOT_HOST_TEST -IArgo/src -IVela/include -MD -MF $out.d -c $in -o $out
+  depfile = $out.d
+  deps = gcc
+rule link
+  command = TMPDIR=$builddir g++ -pthread $in -o $out
+build $builddir/pt_cpu.o: cc Argo/src/pt_cpu.cpp
+build $builddir/config.o: cc Argo/src/config.cpp
+build $builddir/snapshot.o: cc Argo/src/snapshot.cpp
+build $builddir/pt_data.o: cc Argo/src/pt_data.cpp
+build $builddir/pt_export.o: cc Argo/src/pt_export.cpp
+build $builddir/pt_runner.o: cc Argo/src/pt_runner.cpp
+common = $builddir/config.o
+build $builddir/argo_export: link $builddir/pt_export.o $common $builddir/snapshot.o
+build $builddir/argo_pt_cpu: link $builddir/pt_runner.o $common $builddir/pt_cpu.o $builddir/snapshot.o $builddir/pt_data.o
+build $builddir/layout_test.o: cc Argo/tests/layout_test.cpp
+build $builddir/check_layout: link $builddir/layout_test.o
+build $builddir/supply_test.o: cc Argo/tests/supply_test.cpp
+build $builddir/check_supply: link $builddir/supply_test.o
+build $builddir/snapshot_test.o: cc Argo/tests/snapshot_test.cpp
+build $builddir/check_snapshot: link $builddir/snapshot_test.o $builddir/snapshot.o
+build $builddir/pt_cpu_test.o: cc Argo/tests/pt_cpu_test.cpp
+build $builddir/check_pt_cpu: link $builddir/pt_cpu_test.o $common $builddir/pt_cpu.o $builddir/snapshot.o $builddir/pt_data.o
+build $builddir/pt_vectors_test.o: cc Argo/tests/pt_vectors_test.cpp
+build $builddir/check_pt_vectors: link $builddir/pt_vectors_test.o $common $builddir/pt_cpu.o $builddir/snapshot.o $builddir/pt_data.o
+build $builddir/pt_freeze_test.o: cc Argo/tests/pt_freeze_test.cpp
+build $builddir/check_pt_freeze: link $builddir/pt_freeze_test.o $common $builddir/pt_cpu.o $builddir/snapshot.o $builddir/pt_data.o
+build $builddir/pt_adapter_test.o: cc Argo/tests/pt_adapter_test.cpp
+build $builddir/check_pt_adapter: link $builddir/pt_adapter_test.o $common $builddir/pt_cpu.o $builddir/snapshot.o $builddir/pt_data.o
+build $builddir/pt_kd_math_test.o: cc Argo/tests/pt_kd_math_test.cpp
+build $builddir/check_pt_kd_math: link $builddir/pt_kd_math_test.o $common $builddir/pt_cpu.o $builddir/snapshot.o $builddir/pt_data.o
+build $builddir/pt_pairs_test.o: cc Argo/tests/pt_pairs_test.cpp
+build $builddir/check_pt_pairs: link $builddir/pt_pairs_test.o $common $builddir/pt_cpu.o $builddir/snapshot.o $builddir/pt_data.o
+build $builddir/pt_preference_test.o: cc Argo/tests/pt_preference_test.cpp
+build $builddir/check_pt_preference: link $builddir/pt_preference_test.o $common $builddir/pt_cpu.o $builddir/snapshot.o $builddir/pt_data.o
+build $builddir/pt_softgrad_test.o: cc Argo/tests/pt_softgrad_test.cpp
+build $builddir/check_pt_softgrad: link $builddir/pt_softgrad_test.o $common $builddir/pt_cpu.o $builddir/snapshot.o $builddir/pt_data.o
+build $builddir/pt_kd_backbone_test.o: cc Argo/tests/pt_kd_backbone_test.cpp
+build $builddir/check_pt_kd_backbone: link $builddir/pt_kd_backbone_test.o $common $builddir/pt_cpu.o $builddir/snapshot.o $builddir/pt_data.o
+build $builddir/pt_policy_test.o: cc Argo/tests/pt_policy_test.cpp
+build $builddir/check_pt_policy: link $builddir/pt_policy_test.o $common $builddir/pt_cpu.o $builddir/snapshot.o $builddir/pt_data.o

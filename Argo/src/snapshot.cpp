@@ -582,6 +582,26 @@ public:
 
 } // namespace
 
+std::string tensor_digest(const std::vector<Span>& spans) {
+    validate_state(spans); Sha256 hash; std::vector<Bytes> buffer(kChunk);
+    for(const auto& span:spans) {
+        Bytes lengths[12]; put32(lengths,uint32_t(span.name.size())); put64(lengths+4,span.bytes);
+        hash.update(lengths,sizeof(lengths)); hash.update(span.name.data(),span.name.size());
+        for(size_t offset=0;offset<span.bytes;) {
+            const size_t n=std::min(kChunk,span.bytes-offset);
+            const auto* src=static_cast<const Bytes*>(span.data)+offset;
+#ifdef ARGO_SNAPSHOT_HOST_TEST
+            hash.update(src,n);
+#else
+            if(cudaMemcpy(buffer.data(),src,n,cudaMemcpyDeviceToHost)!=cudaSuccess) fail("cannot read policy identity");
+            hash.update(buffer.data(),n);
+#endif
+            offset+=n;
+        }
+    }
+    const auto tag=hash.finish(); return sha256_hex(tag.data(),tag.size());
+}
+
 std::string sha256_hex(const void* data, size_t bytes) {
     Sha256 sha;
     sha.update(data, bytes);
@@ -674,6 +694,12 @@ void save_snapshot(const std::string& path, const std::string& signature, uint64
 
 void load_snapshot(const std::string& path, const std::string& signature, uint64_t& step,
                    uint64_t& cursor, const std::vector<Span>& state) {
+    (void)load_identified(path, signature, step, cursor, state);
+}
+
+std::string load_identified(const std::string& path, const std::string& signature,
+                            uint64_t& step, uint64_t& cursor, const std::vector<Span>& state) {
+    std::array<Bytes, kDigest> verified{};
     validate_signature(signature);
     const uint64_t total = validate_state(state);
     if (path.empty()) fail("snapshot path is empty");
@@ -738,6 +764,7 @@ void load_snapshot(const std::string& path, const std::string& signature, uint64
         in.read(tag.data(), kDigest);
         const std::array<Bytes, kDigest> digest = sha.finish();
         if (!equal_digest(digest, tag)) fail("snapshot integrity digest mismatch");
+        verified = digest;
         if (in.size_now() != in.size()) fail("snapshot size changed while reading");
     }
 
@@ -792,11 +819,17 @@ void load_snapshot(const std::string& path, const std::string& signature, uint64
     }
     std::array<Bytes, kDigest> tag{};
     in.read(tag.data(), kDigest);
+    auto file_sha = sha;
     const std::array<Bytes, kDigest> digest = sha.finish();
-    if (!equal_digest(digest, tag)) fail("snapshot changed while reading");
+    if (!equal_digest(digest, tag) || !equal_digest(digest, verified)) fail("snapshot changed while reading");
     if (in.size_now() != in.size()) fail("snapshot size changed while reading");
     step = header.step;
     cursor = header.cursor;
+    file_sha.update(tag.data(), tag.size());
+    static constexpr char digits[] = "0123456789abcdef";
+    std::string hex;
+    for(auto b : file_sha.finish()) { hex += digits[b >> 4]; hex += digits[b & 15]; }
+    return hex;
 }
 
 } // namespace argo

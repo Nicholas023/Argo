@@ -438,8 +438,32 @@ void test_supply(const fs::path& dir) {
         EXPECT_THROW(Supply(utf8_paths({readonly}), 8));
         CHECK(::close(fd) == 0);
         const fs::path fifo = dir / "not-a-shard";
-        CHECK(::mkfifo(fifo.c_str(), 0600) == 0);
-        EXPECT_THROW(Supply(utf8_paths({fifo}), 8));
+        if (::mkfifo(fifo.c_str(), 0600) == 0) {
+            EXPECT_THROW(Supply(utf8_paths({fifo}), 8));
+        } else {
+#ifdef __linux__
+            // DrvFS may not implement named pipes. Reopen a real pipe through
+            // procfs, verify its type, and require the exact fstat rejection.
+            const int reason = errno;
+            CHECK(reason == ENOTSUP || reason == EPERM || reason == EINVAL || reason == ENOSYS);
+            int fds[2];
+            CHECK(::pipe(fds) == 0);
+            const std::string path = "/proc/self/fd/" + std::to_string(fds[0]);
+            struct stat info {};
+            CHECK(::stat(path.c_str(), &info) == 0 && S_ISFIFO(info.st_mode));
+            bool rejected = false;
+            try { Supply supply({path}, 8); }
+            catch (const std::runtime_error& e) {
+                rejected = e.what() == "not a regular data shard: " + path;
+            }
+            CHECK(::close(fds[0]) == 0);
+            CHECK(::close(fds[1]) == 0);
+            CHECK(rejected);
+            std::cout << "mkfifo errno=" << reason << "; verified S_IFIFO via pipe and procfs\n";
+#else
+            throw std::system_error(errno, std::generic_category(), "mkfifo");
+#endif
+        }
     }
 #endif
 

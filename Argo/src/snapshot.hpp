@@ -6,6 +6,9 @@
 
 namespace argo {
 
+// SHA256(SHA256(concat(u32 name length, u64 bytes, name, payload))).
+std::string tensor_digest(const std::vector<Span>& spans);
+
 // SHA-256 of a read-only host buffer, lowercase hexadecimal.
 std::string sha256_hex(const void* data, size_t bytes);
 
@@ -29,5 +32,10 @@ void save_snapshot(const std::string& path, const std::string& signature,
 // leave device state partially overwritten, but it is detected and throws.
 void load_snapshot(const std::string& path, const std::string& signature,
                    uint64_t& step, uint64_t& cursor, const std::vector<Span>& state);
+
+
+// As load_snapshot, returning SHA-256 over the entire verified file (including trailer).
+std::string load_identified(const std::string& path, const std::string& signature,
+                            uint64_t& step, uint64_t& cursor, const std::vector<Span>& state);
 
 } // namespace argo

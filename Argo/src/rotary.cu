@@ -281,7 +281,121 @@ nll_long_kernel(B* logits, const uint16_t* labels, float* losses,
     }
 }
 
+// Weighted counterparts of the two loss kernels. They keep the original
+// reduction order, cache layout and BF16 write points; only the per-row
+// signed gradient coefficient and the raw (unweighted) loss differ.
+template<int Items>
+__global__ void __launch_bounds__(LossThreads, 1)
+weighted_nll_cached_kernel(B* logits, const uint16_t* labels,
+                           const float* coefficients, float* losses, int vocab) {
+    __shared__ float sm[LossThreads / 32];
+    const int tid = threadIdx.x;
+    B* row = logits + (size_t)blockIdx.x * vocab;
+    const float scale = coefficients[blockIdx.x];
+    const int label = labels[blockIdx.x];
+    const float target = label < vocab ? __bfloat162float(row[label])
+                                       : __int_as_float(0x7fc00000);
+    float z[Items];
+    float m = -CUDART_INF_F;
+    #pragma unroll
+    for (int j = 0; j < Items; ++j) {
+        const int i = tid + j * LossThreads;
+        z[j] = i < vocab ? __bfloat162float(row[i]) : -CUDART_INF_F;
+        m = fmaxf(m, z[j]);
+    }
+    m = block_reduce<true>(m, sm);
+    float sum = 0.f;
+    #pragma unroll
+    for (int j = 0; j < Items; ++j) {
+        const int i = tid + j * LossThreads;
+        z[j] = i < vocab ? expf(z[j] - m) : 0.f;
+        sum += z[j];
+    }
+    sum = block_reduce<false>(sum, sm);
+    if (tid == 0) losses[blockIdx.x] = (m - target) + logf(sum);
+    const float inv = 1.f / sum;
+    #pragma unroll
+    for (int j = 0; j < Items; ++j) {
+        const int i = tid + j * LossThreads;
+        if (i < vocab)
+            row[i] = __float2bfloat16_rn((z[j] * inv - (i == label ? 1.f : 0.f)) * scale);
+    }
+}
+
+// Weighted large-vocabulary fallback: same reduction order without a cache.
+__global__ void __launch_bounds__(LossThreads, 1)
+weighted_nll_long_kernel(B* logits, const uint16_t* labels,
+                         const float* coefficients, float* losses, int vocab) {
+    __shared__ float sm[LossThreads / 32];
+    const int tid = threadIdx.x;
+    B* row = logits + (size_t)blockIdx.x * vocab;
+    const float scale = coefficients[blockIdx.x];
+    const int label = labels[blockIdx.x];
+    const float target = label < vocab ? __bfloat162float(row[label])
+                                       : __int_as_float(0x7fc00000);
+    float m = -CUDART_INF_F;
+    for (int i = tid; i < vocab; i += LossThreads)
+        m = fmaxf(m, __bfloat162float(row[i]));
+    m = block_reduce<true>(m, sm);
+    float sum = 0.f;
+    for (int i = tid; i < vocab; i += LossThreads)
+        sum += expf(__bfloat162float(row[i]) - m);
+    sum = block_reduce<false>(sum, sm);
+    if (tid == 0) losses[blockIdx.x] = (m - target) + logf(sum);
+    const float inv = 1.f / sum;
+    for (int i = tid; i < vocab; i += LossThreads) {
+        const float p = expf(__bfloat162float(row[i]) - m) * inv
+                        - (i == label ? 1.f : 0.f);
+        row[i] = __float2bfloat16_rn(p * scale);
+    }
+}
+
+// Full-vocabulary, one block per physical position. Do not overwrite a BF16
+// logit until the three normalizers and the original target have been read.
+__global__ void __launch_bounds__(LossThreads,1)
+distill_kernel(B* data,const float* teacher,const uint16_t* labels,const float* coeff,
+               float* losses,int vocab,float temp,float lambda) {
+    __shared__ float sm[LossThreads/32];
+    int tid=threadIdx.x, r=blockIdx.x;
+    B* s=data+size_t(r)*vocab; const float* t=teacher+size_t(r)*vocab;
+    int y=labels[r]; float scale=coeff[r];
+    float target=y<vocab ? __bfloat162float(s[y]) : CUDART_NAN_F;
+    float a=-CUDART_INF_F,b=-CUDART_INF_F;
+    for(int j=tid;j<vocab;j+=LossThreads) {
+        a=fmaxf(a,__bfloat162float(s[j])); b=fmaxf(b,t[j]);
+    }
+    a=block_reduce<true>(a,sm); b=block_reduce<true>(b,sm);
+    float hard=0.f,qsum=0.f,psum=0.f;
+    for(int j=tid;j<vocab;j+=LossThreads) {
+        float x=__bfloat162float(s[j])-a;
+        hard+=expf(x); qsum+=expf(x/temp); psum+=expf((t[j]-b)/temp);
+    }
+    hard=block_reduce<false>(hard,sm);
+    qsum=block_reduce<false>(qsum,sm); psum=block_reduce<false>(psum,sm);
+    float lq=logf(qsum),lp=logf(psum),kl=0.f;
+    for(int j=tid;j<vocab;j+=LossThreads) {
+        float x=__bfloat162float(s[j])-a, logq=x/temp-lq, logp=(t[j]-b)/temp-lp;
+        float p=expf(logp),q=expf(logq),d=logq-logp;
+        // Generalized KL: sum(q-p)=0, avoid cancellation near identical logits.
+        kl+=fabsf(d)<.25f ? p*(expm1f(d)-d) : (q-p)-p*d;
+        float g=(1.f-lambda)*(expf(x)/hard-float(j==y))+lambda*temp*(q-p);
+        s[j]=__float2bfloat16_rn(scale*g);
+    }
+    kl=block_reduce<false>(kl,sm);
+    if(!tid) losses[r]=(1.f-lambda)*((a-target)+logf(hard))+lambda*temp*temp*kl;
+}
+
 }  // namespace
+
+void distill(B* logits,const float* teacher,const uint16_t* labels,const float* coefficients,
+             float* losses,int rows,int vocab,float temperature,float lambda,cudaStream_t stream) {
+    require(logits && teacher && labels && coefficients && losses && rows>0 && caps::valid_vocab(vocab),
+            "distill","bad buffers or shape");
+    require(temperature>=.01f && temperature<=100.f && lambda>=0.f && lambda<=1.f,"distill","bad hyperparameters");
+    if(!lambda) {weighted_nll(logits,labels,coefficients,losses,rows,vocab,stream); return;}
+    distill_kernel<<<rows,LossThreads,0,stream>>>(logits,teacher,labels,coefficients,losses,vocab,temperature,lambda);
+    check_launch("distill");
+}
 
 void forward(const B* packed, const B* qw, const B* kw, const B* cos, const B* sin,
              B* q, B* k, B* v, int n, int t, int h, int g, int d, float eps,
@@ -369,6 +483,35 @@ void nll(B* logits, const uint16_t* labels, float* losses, int rows, int vocab,
         nll_long_kernel<<<rows, LossThreads, 0, stream>>>(logits, labels, losses, vocab,
                                                          grad_scale);
     check_launch("rotary nll");
+}
+
+void weighted_nll(B* logits, const uint16_t* labels, const float* coefficients,
+                  float* losses, int rows, int vocab, cudaStream_t stream) {
+    require(logits && labels && coefficients && losses, "rotary weighted_nll",
+            "missing buffer");
+    require(rows > 0, "rotary weighted_nll", "require rows > 0");
+    require(caps::valid_vocab(vocab), "rotary weighted_nll",
+            "require vocab multiple of 8 in [8, 65536]");
+    const int items = (vocab + LossThreads - 1) / LossThreads;
+    if (items <= 4)
+        weighted_nll_cached_kernel<4><<<rows, LossThreads, 0, stream>>>(
+            logits, labels, coefficients, losses, vocab);
+    else if (items <= 8)
+        weighted_nll_cached_kernel<8><<<rows, LossThreads, 0, stream>>>(
+            logits, labels, coefficients, losses, vocab);
+    else if (items <= 16)
+        weighted_nll_cached_kernel<16><<<rows, LossThreads, 0, stream>>>(
+            logits, labels, coefficients, losses, vocab);
+    else if (items <= 32)
+        weighted_nll_cached_kernel<32><<<rows, LossThreads, 0, stream>>>(
+            logits, labels, coefficients, losses, vocab);
+    else if (items <= 36)
+        weighted_nll_cached_kernel<36><<<rows, LossThreads, 0, stream>>>(
+            logits, labels, coefficients, losses, vocab);
+    else
+        weighted_nll_long_kernel<<<rows, LossThreads, 0, stream>>>(
+            logits, labels, coefficients, losses, vocab);
+    check_launch("rotary weighted_nll");
 }
 
 }  // namespace argo::rotary

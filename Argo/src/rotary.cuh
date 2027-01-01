@@ -37,4 +37,17 @@ size_t partial_count(int n, int h, int g, int d);
 void nll(B* logits, const uint16_t* labels, float* losses, int rows, int vocab,
          float grad_scale, cudaStream_t stream);
 
+// Weighted counterpart for masked/weighted supervision. losses receives the raw
+// unweighted NLL per position; logits is replaced in place by
+// coefficients[row] * (softmax - target). coefficients are signed per-row values
+// and are applied as-is: no reduction, normalization or extra division happens
+// here (a zero coefficient gives an all-zero gradient row). Buffer, shape and
+// dispatch rules match nll, including the cached and long-vocabulary paths.
+// Out-of-range labels still produce NaN loss and coefficient * softmax.
+void weighted_nll(B* logits, const uint16_t* labels, const float* coefficients,
+                  float* losses, int rows, int vocab, cudaStream_t stream);
+
+void distill(B* logits,const float* teacher,const uint16_t* labels,const float* coefficients,
+             float* losses,int rows,int vocab,float temperature,float lambda,cudaStream_t stream);
+
 }  // namespace argo::rotary

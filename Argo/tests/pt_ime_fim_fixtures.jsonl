@@ -1,0 +1,16 @@
+{"id":"fim-001","task":"fim","left":"新创办的","right":"刚刚完成融资。","pinyin":"gongshi","middle":"公司","family":"fim-license","split":"train","source":"synthetic-fixture"}
+{"id":"fim-002","task":"fim","left":"将二次方程的求根","right":"写在黑板上。","pinyin":"gongshi","middle":"公式","family":"fim-license","split":"train","source":"synthetic-fixture"}
+{"id":"fim-003","task":"fim","left":"会议最后形成了","pinyin":"gongshi","middle":"共识","family":"fim-agreement","split":"train","source":"synthetic-fixture","right":""}
+{"id":"fim-004","task":"fim","left":"这个程序暴露了可调用的","right":"","pinyin":"jiekou","middle":"接口","family":"fim-api","split":"train","source":"synthetic-fixture"}
+{"id":"fim-005","task":"fim","left":"街角旧楼改建后，街角旧楼改建后，街角旧楼改建后，街角旧楼改建后，街角旧楼改建后，街角旧楼改建后，街角旧楼改建后，街角旧楼改建后，街角旧楼改建后，入住了一家","right":"","pinyin":"gongshi","middle":"公司","family":"fim-long","split":"train","source":"synthetic-fixture"}
+{"id":"fim-006","task":"fim","left":"","right":"","pinyin":"zishi","middle":"姿势","family":"fim-empty-prefix","split":"train","source":"synthetic-fixture"}
+{"id":"fim-007","task":"fim","left":"旅途中风景真","right":"！","middle":"好","family":"fim-nopinyin","split":"train","source":"synthetic-fixture"}
+{"id":"fim-008","task":"fim","left":"控制符\u0001","right":"\u0002","pinyin":"kongzhi","middle":"目标\u0003","family":"fim-escaping","split":"train","source":"synthetic-fixture"}
+{"id":"fim-dev-001","task":"fim","left":"活动负责人交来一份","right":"","pinyin":"fangan","middle":"方案","family":"fim-dev-plan","split":"dev","source":"synthetic-fixture"}
+{"id":"fim-dev-002","task":"fim","left":"反复打扰容易引起","pinyin":"fangan","middle":"反感","family":"fim-dev-plan","split":"dev","source":"synthetic-fixture","right":""}
+{"id":"fim-dev-003","task":"fim","left":"函数变换的练习要求，函数变换的练习要求，函数变换的练习要求，函数变换的练习要求，函数变换的练习要求，函数变换的练习要求，函数变换的练习要求，函数变换的练习要求，函数变换的练习要求，核对变换","right":"的适用范围。","pinyin":"gongshi","middle":"公式","family":"fim-dev-long","split":"dev","source":"synthetic-fixture"}
+{"id":"fim-bad-001","task":"fim","left":"空目标","right":"","pinyin":"kong","middle":"","family":"fim-bad-empty","split":"train","source":"synthetic-fixture"}
+{"id":"fim-bad-002","task":"fim","left":"缺目标","right":"","pinyin":"que","family":"fim-bad-missing","split":"train","source":"synthetic-fixture"}
+{"id":"fim-bad-003","task":"fim","left":"长目标","right":"","pinyin":"chang","middle":"目标目标目标目标目标目标目标目标目标目标目标目标目标目标目标目标目标目标目标目标目标目标目标目标目标目标目标目标目标目标目标目标目标目标目标目标目标目标目标目标","family":"fim-bad-long","split":"train","source":"synthetic-fixture"}
+{"id":"fim-bad-004","task":"fim","left":"切分冲突A","right":"","pinyin":"ceshi","middle":"甲","family":"fim-bad-split","split":"train","source":"synthetic-fixture"}
+{"id":"fim-bad-005","task":"fim","left":"切分冲突B","right":"","pinyin":"ceshi","middle":"乙","family":"fim-bad-split","split":"dev","source":"synthetic-fixture"}

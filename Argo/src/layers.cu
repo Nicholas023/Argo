@@ -325,4 +325,19 @@ void embed_back(const B* dy, const uint16_t* ids, B* dw, int* scratch,
     check_launch("embed_back");
 }
 
+
+// Low nibble precedes high nibble. Scales and codebook were validated at load.
+__global__ void unpack_nf4_kernel(const uint8_t* codes,const float* scales,const float* book,B* out,int n) {
+    unsigned i=blockIdx.x*blockDim.x+threadIdx.x;
+    if(i<unsigned(n)) {
+        unsigned k=(codes[i/2]>>(4*(i%2)))&15;
+        out[i]=__float2bfloat16_rn(__fmul_rn(scales[i/64],book[k]));
+    }
+}
+void unpack_nf4(const uint8_t* codes,const float* scales,const float* book,B* out,int n,cudaStream_t stream) {
+    require(n>0 && codes && scales && book && out,"unpack_nf4","invalid tensor");
+    unpack_nf4_kernel<<<1+(n-1)/kThreads,kThreads,0,stream>>>(codes,scales,book,out,n);
+    check_launch("unpack_nf4");
+}
+
 }  // namespace argo::layers

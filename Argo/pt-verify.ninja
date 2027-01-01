@@ -1,0 +1,3 @@
+# Same native rules, fresh build directory for acceptance.
+ptprefix = ../build/pt-win-
+include native.ninja

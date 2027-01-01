@@ -1,0 +1,2 @@
+{"id":"st-001","task":"ime_rank","left":"自测左","right":"自测右","pinyin":"ceshi","candidates":["自测","词","次"],"original_top1":0,"family":"selftest-train","split":"train","category":"selftest","teacher":{"action":"KEEP"},"source":"synthetic-fixture"}
+{"id":"st-002","task":"ime_rank","left":"自测左","right":"","pinyin":"ceshi","candidates":["自测","词","次"],"original_top1":0,"family":"selftest-dev","split":"dev","category":"selftest","teacher":{"action":"RERANK","preferred":[1],"answer":"词"},"source":"synthetic-fixture"}

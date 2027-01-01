@@ -6,6 +6,8 @@
 
 namespace argo::layers {
 using B = __nv_bfloat16;
+// Decode a single row-major matrix. One f32 scale per 64 weights.
+void unpack_nf4(const uint8_t* codes,const float* scales,const float* book,B* out,int n,cudaStream_t stream);
 
 // Device pointers are contiguous and row-major; work is enqueued on `stream`.
 // Except for the aliases explicitly allowed below, buffers must not overlap.

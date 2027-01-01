@@ -15,6 +15,19 @@ checkpoints/
 *.pt
 *.pth
 *.safetensors
+
+# Private post-training inputs and outputs; keep synthetic test cases.
+*.state
+*.weights
+*.adapter
+*.nf4
+*.encoder
+*.reward
+*.logits
+*.kd
+*.jsonl
+!Argo/tests/pt_*.jsonl
+train-output/
 *.whl
 *.dll
 *.so
