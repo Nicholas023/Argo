@@ -1,5 +1,9 @@
 # Argo · 原生训练框架
 
+**[新版完整操作手册](../TRAINING.md)** · [预训练](../PRETRAINING.md) · [监督与向量](../SUPERVISED.md) · [适配与蒸馏](../ADAPTATION.md) · [偏好与强化学习](../ALIGNMENT.md)
+
+下文保留预训练与旧字节演示。新增的 `argo_export`、`argo_pt` 和 `argo_pt_cpu` 请回到上一级仓库根目录，按操作手册构建和运行。
+
 Argo 是 C++17 / CUDA 单卡训练框架。新入口 `argo.exe` 训练固定形状的因果解码器，包括 Nik-120M；旧入口 `train.exe` 保留 WishTrain 0.1 字节模型、AdamW 对照和中文演示。两个入口的数据格式、配置和存档不通用。
 
 - [Ubuntu 构建与验收](../UBUNTU.md)：纯主机测试、CUDA 编译、合成数据短训与恢复。Linux 下两个入口分别为 `build/linux/argo` 和 `build/linux/train`。

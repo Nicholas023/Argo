@@ -1,12 +1,26 @@
 # Argo
 
-**Native C++17 / CUDA training for a single GPU.** Argo combines a fixed-shape Transformer trainer, Vela causal attention and the PEM-16 optimizer. The native path does not require Python or PyTorch. [Noncommercial license](LICENSE).
+**Native C++17 / CUDA pre-training and post-training for a single GPU.** Argo combines a fixed-shape Transformer trainer, Vela causal attention and the PEM-16 optimizer. The native path does not require Python or PyTorch. [Noncommercial license](LICENSE).
 
-Argo 是面向单张显卡的语言模型训练框架。它在训练前根据张量的使用时间分配显存，运行时复用同一块内存。可以先用 `plan` 检查模型是否符合预算，再用自己的语料训练、验证和断点续训。
+Argo 是原生 C++17 / CUDA 单卡语言模型训练框架，使用 Vela 因果注意力和 PEM-16 优化器。`argo` 负责预训练，`argo_export` 负责从快照提取权重，`argo_pt` 负责后训练。原生训练不依赖 PyTorch。
+
+**[打开中文操作手册 → 从零构建、训练、暂停、续训到导出](TRAINING.md)**
+
+| 我想做什么 | 从这里开始 |
+|---|---|
+| 没有显卡或权重，先看完整流程 | [微型 CPU 示例：两步暂停、两步恢复，比较候选分数](TRAINING.md) |
+| 自备语料训练语言模型 | [预训练指南：规划显存、分片、验证、停止与恢复](PRETRAINING.md) |
+| 学习教师答案、补全中间、排序和检索 | [SFT、SKD、FIM、评分、多任务、Ranking、对比和向量](SUPERVISED.md) |
+| 只更新部分参数或学习教师分布 | [冻结、LoRA、NF4 QLoRA、Logits 软蒸馏](ADAPTATION.md) |
+| 学习回答偏好或在线采样 | [DPO、ORPO、SimPO、RM、PPO、GRPO、生成](ALIGNMENT.md) |
+
+后训练提供 19 项合成用例、[分词后 JSONL 打包工具](Argo/pack_pt.py)与可复测的主机和 CUDA 入口。`argo_pt_cpu` 是小模型数值对照，不是通用 CPU 推理引擎。通过合成用例不等于特定权重或业务数据已经验证。
 
 [快速上手](#快速上手) · [Ubuntu 部署与验收](UBUNTU.md) · [训练和续训](Argo/NATIVE.md) · [换卡与批量规划](Argo/AMPERE.md) · [数值验证](Argo/VALIDATION.md) · [许可](LICENSE)
 
 ## 快速上手
+
+下方是原有构建与预训练入口。后训练请按[操作手册](TRAINING.md)在仓库根目录执行，先跑无需显卡的示例。
 
 ### Ubuntu x86_64
 
@@ -46,6 +60,8 @@ if ($LASTEXITCODE) { throw "Build or GPU checks failed" }
 | [PEM16](PEM16/README.md) | PEM-16、AdamW 对照、原生测试与可选 [WishTrain 适配](PEM16/PYTORCH.md) |
 
 ## 单卡实测
+
+下表是已有的预训练基准，不是后训练吞吐或显存承诺。
 
 Windows x64，Nik-120M 配置，129,002,240 个参数，RTX 3050 Ti Laptop 4 GiB，序列长度 8192，梯度累积 1 次。每组预热 3 步、计时 32 步。
 
