@@ -4,13 +4,13 @@ import argparse, hashlib, json, os, platform, subprocess, sys, tempfile, time
 from pathlib import Path
 from pt_fixture import BIN, DEVICE_BIN, EXPORT, EXT, ROOT, sha
 SUITES = {"m1":[1,2,3,4], "m2":[5,6], "vectors":[7,8], "freeze":[9],
-          "adapter":[10,11], "kd":[12], "pairs":[13,14,15,16], "generate":[19], "online":[17,18]}
+          "adapter":[10,11], "kd":[12], "pairs":[13,14,15,16], "generate":[19], "online":[17,18], "rlvr":[20]}
 HOST = ["layout","supply","snapshot","pt_cpu","pt_vectors","pt_freeze","pt_adapter","pt_kd_math","pt_pairs","pt_preference","pt_softgrad","pt_kd_backbone","pt_policy"]
 GPU = ["pt_accum", "pt_stream", "pt_freeze_cuda", "pt_nf4", "pt_nll", "pt_distill"]
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--cuda",action="store_true",help="use only native CUDA runners; no CPU fallback")
-    ap.add_argument("--case", choices=[f"PT{k:02}" for k in range(1,20)],help="run the indicated joint fixture")
+    ap.add_argument("--case", choices=[f"PT{k:02}" for k in range(1,21)],help="run the indicated joint fixture")
     ap.add_argument("--units",action="store_true",help="only the C++ reference/regression layer (and CPU export)")
     ap.add_argument("--integration",action="store_true",help="only the CLI cases, independent of platform unit tests")
     args=ap.parse_args()
@@ -59,7 +59,7 @@ def main():
             if args.case and int(args.case[2:]) not in ids: continue
             if report["failed"]: break
             check(name,py+["Argo/tests/pt_"+name+".py"]+(["--cuda"] if args.cuda else []),ids)
-        expected={int(args.case[2:])} if args.case else set(range(1,20))
+        expected={int(args.case[2:])} if args.case else set(range(1,21))
         report["missing"]=sorted(expected-set(report["passed"]))
     report["ok"]=not (report["failed"] or report["missing"]) and bool(report["checks"])
     with (dest/"index.json").open("x",encoding="utf-8") as f: json.dump(report,f,allow_nan=False,ensure_ascii=False,indent=2)

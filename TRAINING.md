@@ -10,10 +10,11 @@
 | 想学答案、补中间内容、给候选打分、做排序或检索 | [监督、蒸馏、评分与向量：PT01–08](SUPERVISED.md) | 语言模型、逐词分数或编码器 |
 | 只改部分参数、挂适配器或模仿教师概率 | [冻结、LoRA、QLoRA 与软蒸馏：PT09–12](ADAPTATION.md) | 权重、适配器或教师缓存 |
 | 想学偏好、训练奖励模型、生成或在线优化 | [DPO、ORPO、SimPO、奖励、PPO、GRPO 与采样：PT13–19](ALIGNMENT.md) | 策略、奖励模型或采样结果 |
+| 让模型作答，再用标准答案判分 | [无需奖励模型的 RLVR：PT20](RLVR.md) | 在线训练状态、策略纯权重 |
 
 **三个概念先分开。** `argo` 用连续词元流预训练；`argo_pt` 用有角色、有监督范围的独立样本做单卡后训练；`argo_pt_cpu` 是只跑小形状的数值参考。`argo_export` 在主机上把预训练快照转成后训练可用的纯权重。另有 [旧字节演示](Argo/README.md) 的 `train` 程序，数据和存档不通用。
 
-**先选一个任务，不用顺序跑五章。** 各章节都有本章所需的前置步骤，切换章节后请重新设置变量（尤其是程序 `PT`、配置 `CFG`、起点 `BASE`）。同一节的 Bash 和 CMD 命令二选一。`>` 重定向会覆盖同名日志，重复实验要换新目录。
+**先选一个任务，不用按顺序跑完各章。** 各章节都有本章所需的前置步骤，切换章节后请重新设置变量（尤其是程序 `PT`、配置 `CFG`、起点 `BASE`）。同一节的 Bash 和 CMD 命令二选一。`>` 重定向会覆盖同名日志，重复实验要换新目录。
 
 | 如果你需要… | 从哪里开始 | 跑通标志 |
 |---|---|---|
@@ -189,7 +190,7 @@ build/pt-linux/argo_pt_cpu train Argo/pt-micro.cfg build/pt-linux/rows.pt --resu
 
 ### JSONL 每行怎么写
 
-输入为 UTF-8，每行一个六元素数组，无表头、无空行。先用**和模型一致的分词器**把原文变成 token ID。打包器只负责结构转换，不会分词、截断、插入 EOS、补标签或判断偏好。
+使用 `--rlvr` 时改用[三字段题目与答案格式](RLVR.md)。其余模式的输入为 UTF-8，每行一个六元素数组，无表头、无空行。先用**和模型一致的分词器**把原文变成 token ID。打包器只负责结构转换，不会分词、截断、插入 EOS、补标签或判断偏好。
 
 ```json
 [0, 1, 0, 0, [1, 9, 4, 10, 2], [0, 0, 0, 1, 1]]
@@ -211,7 +212,7 @@ build/pt-linux/argo_pt_cpu train Argo/pt-micro.cfg build/pt-linux/rows.pt --resu
 
 打包器检查行、角色与基础掩码，不代替原生训练器的组容量、类别、同提示和目标组合检查。当前语料按文件读入内存，上限 1 GiB、400 万行；工具也需要足够的主机内存。自写转换器可对照 [二进制读取实现](Argo/src/pt_data.cpp) 和 [格式测试](Argo/tests/pt_pack_test.py)：小端 `ARGOPT01`，含词表、序长、行数、两份描述摘要、记录与尾部 SHA-256。
 
-## 5. 十九项能力如何选择
+## 5. 二十项能力如何选择
 
 每一项都能按编号跑随附的微型样例，指令见第 6 节。表中给的是**入口或选项**，不是完整命令；点击章名查看输入、参数示例及产物。一次训练只选一个主目标。
 
@@ -236,6 +237,7 @@ build/pt-linux/argo_pt_cpu train Argo/pt-micro.cfg build/pt-linux/rows.pt --resu
 | PT17 | 用价值估计做在线优化（PPO） | `ppo` | [偏好与在线](ALIGNMENT.md) |
 | PT18 | 用组内相对奖励做在线优化（GRPO） | `grpo` | [偏好与在线](ALIGNMENT.md) |
 | PT19 | 从当前策略生成、采样、查看轨迹 | `generate / 在线训练内部采样` | [偏好与在线](ALIGNMENT.md) |
+| PT20 | 让策略在线作答，按独立答案表判分（RLVR） | `ppo` 或 `grpo` 加 `--rlvr KEY` | [可验证奖励](RLVR.md) |
 
 **操作边界：**
 
@@ -253,13 +255,13 @@ build/pt-linux/argo_pt_cpu train Argo/pt-micro.cfg build/pt-linux/rows.pt --resu
 ```bash
 # 检验 JSONL 打包、掩码与防覆盖
 python3 -B -X utf8 Argo/tests/pt_pack_test.py
-# 单项：换成 PT01 至 PT19，复用同一夹具的编号会一并执行
+# 单项：换成 PT01 至 PT20，复用同一夹具的编号会一并执行
 python3 -B -X utf8 Argo/tests/pt_suite.py --case PT11
 # 完整主机套件：不要带 --case、--units 或 --integration
 python3 -B -X utf8 Argo/tests/pt_suite.py
 ```
 
-完整主机套件包含 13 项 C++ 检查、导出检查和 9 组集成实验。完整设备套件需要第 2 节的设备环境，去掉该节最后一条命令的 `--case PT01`，**保留 `--cuda`**。目标是退出码 0、`passed` 有 1–19、`failed [] missing []`。打开最后打印的 `suite-…/index.json`，核对 `scope=all`、`ok=true` 和 `backend`；`checks` 中有程序、参数、退出码和各组结果路径。单项通过不代表全部通过。
+完整主机套件包含 13 项 C++ 检查、导出检查和 10 组集成实验。完整设备套件需要第 2 节的设备环境，去掉该节最后一条命令的 `--case PT01`，**保留 `--cuda`**。目标是退出码 0、`passed` 有 1–20、`failed [] missing []`。打开最后打印的 `suite-…/index.json`，核对 `scope=all`、`ok=true` 和 `backend`；`checks` 中有程序、参数、退出码和各组结果路径。单项通过不代表全部通过。
 
 | 症状 | 先检查 |
 |---|---|

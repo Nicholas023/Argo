@@ -34,6 +34,7 @@ constexpr const char* backend = "cuda-bf16-v1";
 const char* usage =
     "train CFG DATA --pref dpo:BETA|orpo:LAMBDA|simpo:BETA:GAMMA|rm [--reference WEIGHTS] ...\n"
     "reward CFG CANDIDATES --rm MODEL [--serial]\n"
+    "ppo|grpo CFG PROMPTS (--init WEIGHTS | --resume STATE --base-sha HEX) (--rm MODEL | --rlvr KEY) --rounds N --out STATE [--limit N --eos ID --group N --export WEIGHTS]\n"
     "logits CFG DATA --init WEIGHTS | train CFG DATA --kd T:LAMBDA --cache PATH --teacher-sha HEX ...\n"
     "train CFG DATA (--init WEIGHTS | --nf4 PACKED | --resume STATE --base-sha HEX) "
     "--updates COUNT --out STATE [--trainable NAMES] [--lora bf16|nf4:R:ALPHA:TARGETS [--frozen BASE]] [--dev DEV] [--export WEIGHTS] [--mix S:F:WS:WF | --rank pair|list | --embed DIM:TEMP:L2]\n"

@@ -194,6 +194,8 @@ RM 的权重、配置和数据契约必须与在线 PPO/GRPO 使用的配置和�
 
 ## 5. 在线生成、PPO 与 GRPO
 
+**先选奖励来源。** 有明确答案的题目可以跳过第 4 节，直接按 [PT20 可验证奖励训练](RLVR.md) 使用 `--rlvr KEY`。需要模型判断偏好时用 `--rm MODEL`，下方示例演示这条路径。两者不能同时使用。
+
 这里的“在线”是在本机由当前策略实时采样，不联网，也没有外部轨迹导入入口。每一轮先生成轨迹，再在旧策略采样的轨迹上做若干遍优化；奖励来自冻结的 RM。先看图看采样，再看训练命令。
 
 ### 5.1 提示文件与槽位
@@ -249,7 +251,7 @@ prompts_per_round = min(记录数, floor(batch * accum / group))
   --out "$RUN/grpo.state" --export "$RUN/grpo.weights" > "$RUN/grpo.log"
 ```
 
-必填项是 `--rm`、`--rounds`（本次新增完整轮数）、`--out`，以及 `--init BASE` 或 `--resume STATE --base-sha BASE_SHA` 二选一。`--export` 可选，只导出策略纯权重。`--rm` 必须是可由 `reward_id` 匹配的奖励权重；`--reference` 只在 `--kl > 0` 时必填，且必须是进度为 0 的策略纯权重。
+必填项是奖励来源（`--rm MODEL` 或 `--rlvr KEY` 二选一）、`--rounds`（本次新增完整轮数）、`--out`，以及 `--init BASE` 或 `--resume STATE --base-sha BASE_SHA` 二选一。`--export` 可选，只导出策略纯权重。选择奖励模型时，`--rm` 必须是可由 `reward_id` 匹配的奖励权重；`--reference` 只在 `--kl > 0` 时必填，且必须是进度为 0 的策略纯权重。
 
 主要参数：
 
@@ -261,7 +263,7 @@ prompts_per_round = min(记录数, floor(batch * accum / group))
 | `--clip` | 两者 | .15 | `(0, 1)` |
 | `--kl` | 两者 | 0 | `[0, 100]`；大于 0 时必须给 `--reference` |
 | `--entropy` | 两者 | 0 | `[0, 100]`；熵奖励系数，不需要参考模型 |
-| `--max-reward` | 两者 | 10000 | `(0, 1e10]`；奖励非有限或绝对值超过此上限时中止，不会裁剪奖励 |
+| `--max-reward` | 两者 | 10000 | `(0, 1e10]`（RLVR 至少为 1）；奖励非有限或绝对值超过此上限时中止，不会裁剪奖励 |
 | `--discount` | 仅 PPO | .99 | `[0, 1]`；折扣因子 |
 | `--gae` | 仅 PPO | .95 | `[0, 1]`；GAE 的 lambda |
 | `--value` | 仅 PPO | .5 | `(0, 100]`；价值损失系数 |
@@ -274,9 +276,9 @@ prompts_per_round = min(记录数, floor(batch * accum / group))
 
 ### 5.4 目标和输出
 
-- 奖励模型对每条完整回答在最后有效输入位置给出一个标量；`--max-reward` 只是异常中止阈值，奖励不会截断或缩放。没有额外的终止奖励或长度惩罚。
+- 使用 `--rlvr` 时只对生成部分判分，精确命中得 1，否则得 0。使用 `--rm` 时，奖励模型对每条完整回答在最后有效输入位置给出一个标量；`--max-reward` 只是异常中止阈值，奖励不会截断或缩放。没有额外的终止奖励或长度惩罚。
 - 两种方法都用行为策略 logp `o`、当前策略 logp `l` 组成重要性比值 `rho=exp(l-o)`，对每个动作使用裁剪的替代目标（正优势只裁上侧、负优势只裁下侧），先在一个回答的动作间平均，再对所有回答等权平均；提示位置和填充位置的权重为 0。
-- PPO 另有一个同基座的标量评价器。它缓存采样时的旧价值，对每个完整回答从末尾倒推 GAE 优势；仅最后动作有环境奖励，遇到 EOS 后下一状态价值为 0，因长度/上下文截断则从末状态价值 bootstrap。`--value` 控制价值损失的梯度权重，日志会输出 `value_loss`。
+- PPO 另有一个同基座的标量评价器。它缓存采样时的旧价值，对每个完整回答从末尾倒推 GAE 优势；仅最后动作有环境奖励，遇到 EOS 后下一状态价值为 0，因长度/上下文截断时，奖励模型路径从末状态价值 bootstrap；RLVR 路径按已判分的终局处理，末状态价值为 0。`--value` 控制价值损失的梯度权重，日志会输出 `value_loss`。
 - GRPO 不使用评价器，按同一提示的 `group` 个成员归约奖励：优势为 `(r - 组均值) / (组总体标准差 + epsilon)`。同组奖励完全相等时优势严格为 0；`group_variance` 和 `flat_fraction` 会记录零方差情况。若所有组都为零方差且没有 KL/熵项，策略没有信号。
 - `--kl` 权重把旧策略状态上的重要性加权 KL 估计加入损失；`--entropy` 权重加入熵项。两者默认 0；提高 KL 权重就必须固定一个参考策略并保持它不变。
 
@@ -284,7 +286,7 @@ prompts_per_round = min(记录数, floor(batch * accum / group))
 
 ### 5.5 在线训练组合
 
-先训练 RM（`train ... --pref rm --export "$RM"`），再让 PPO 或 GRPO 在相同配置和分词器/模板契约下使用它。两者可以共享同一个 `BASE` 和 `RM`，但各自的状态、策略指纹和日志独立，不能把 PPO 状态交给 `grpo` 恢复，也不能给 GRPO 传 PPO 专属参数。若要用 KL，参考策略通常是原始 `BASE`（也可以换成另一个进度为 0 的纯权重），但同一轮训练及恢复期间不能换参考文件。在线导出的 `--export` 是纯权重，可作为新一次运行（或下一阶段）的 `--init`；继续当前在线训练只能使用 `--resume` 和对应的完整状态。
+选择 `--rm` 时，先训练 RM（`train ... --pref rm --export "$RM"`），再让 PPO 或 GRPO 在相同配置和分词器/模板契约下使用它。两者可以共享同一个 `BASE` 和 `RM`，但各自的状态、策略指纹和日志独立，不能把 PPO 状态交给 `grpo` 恢复，也不能给 GRPO 传 PPO 专属参数。若要用 KL，参考策略通常是原始 `BASE`（也可以换成另一个进度为 0 的纯权重），但同一轮训练及恢复期间不能换参考文件。在线导出的 `--export` 是纯权重，可作为新一次运行（或下一阶段）的 `--init`；继续当前在线训练只能使用 `--resume` 和对应的完整状态。
 
 ### 5.6 Windows CMD 对照（示例）
 
@@ -360,6 +362,8 @@ python3 -B -X utf8 Argo/tests/pt_suite.py --case PT13
 python3 -B -X utf8 Argo/tests/pt_suite.py --case PT17
 # 生成与采样测试
 python3 -B -X utf8 Argo/tests/pt_suite.py --case PT19
+# 无奖励模型的在线训练与恢复
+python3 -B -X utf8 Argo/tests/pt_suite.py --case PT20
 # 整套测试（包括其他章节的编号）
 python3 -B -X utf8 Argo/tests/pt_suite.py
 ```
@@ -367,6 +371,7 @@ python3 -B -X utf8 Argo/tests/pt_suite.py
 - `PT13` 到 `PT16` 对应同一个偏好对夹具 `Argo/tests/pt_pairs.py`；运行其中任意一个编号都会执行这个联合夹具，并把 PT13–PT16 全部记入本次 `passed`（具体范围以生成的 `index.json` 为准）。它验证 DPO、ORPO、SimPO、RM 的同一对数据、2+2 恢复一致性、参考绑定、异常拒绝和奖励打分。
 - `PT17` 和 `PT18` 对应同一个在线夹具 `Argo/tests/pt_online.py`；运行其中任意一个都会执行 PPO 和 GRPO，并记入 PT17–PT18。它验证本地生成的策略轨迹、RM 打分、优势/裁剪/梯度、两轮与 1+1 恢复一致性，以及换种子、换 RM、换参考、外部选项等拒绝。
 - `PT19` 对应 `Argo/tests/pt_generate.py`，验证随机、贪心、温度/top-k/top-p、停止原因和拒绝采样参数。
+- `PT20` 对应 [pt_rlvr.py](Argo/tests/pt_rlvr.py)，验证换答案不改变首次采样、两种算法更新与恢复、终止规则、同分跳步和错配拒绝。
 - 每次运行都会在主机构建目录下新建 `suite-*` 目录，末行打印路径。查看该路径的 `index.json`：整套通过时应退出 0，且 `failed`、`missing` 为空；单个 `--case` 只期望它对应的联合夹具结果。`--units` 只跑底层 C++ 单元/回归检查，`--integration` 只跑命令级闭环，两者都不能代替整套。测试必须从仓库根执行，Python 不要用 `-O`。
 
 Windows 上把 `python3` 换成 `python`，例如：

@@ -1,6 +1,6 @@
 # Argo · 原生训练框架
 
-**[新版完整操作手册](../TRAINING.md)** · [预训练](../PRETRAINING.md) · [监督与向量](../SUPERVISED.md) · [适配与蒸馏](../ADAPTATION.md) · [偏好与强化学习](../ALIGNMENT.md)
+**[新版完整操作手册](../TRAINING.md)** · [预训练](../PRETRAINING.md) · [监督与向量](../SUPERVISED.md) · [适配与蒸馏](../ADAPTATION.md) · [偏好与强化学习](../ALIGNMENT.md) · [可验证奖励 RLVR](../RLVR.md)
 
 下文保留预训练与旧字节演示。新增的 `argo_export`、`argo_pt` 和 `argo_pt_cpu` 请回到上一级仓库根目录，按操作手册构建和运行。
 

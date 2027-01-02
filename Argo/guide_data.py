@@ -66,10 +66,18 @@ def alignment():
         [2000 + i, 11, 200 + i, 0, ids, [0] * len(ids)] for i, ids in enumerate(prompts, 1)]
 
 
+def rlvr():
+    # Tiny binary classification: return one token of the indicated parity.
+    yield "quiz", "parity-v1", [
+        [101 + i, [1, 8 + i], [[t] for t in range(64) if t != 2 and t % 2 == i % 2]]
+        for i in range(4)]
+
+
 EXAMPLES = {
     "supervised": (supervised, 512, 128, "my-byte-tokenizer-v1"),
     "adaptation": (adaptation, 64, 12, "demo-tokenizer-v1"),
     "alignment": (alignment, 64, 12, "align-tokenizer-v1"),
+    "rlvr": (rlvr, 64, 12, "demo-tokenizer-v1"),
 }
 
 
@@ -86,6 +94,8 @@ def main():
         generate, vocab, seq, tokenizer = EXAMPLES[args.chapter]
         cases = list(generate())
         names = [name + ext for name, _, _ in cases for ext in (".jsonl", ".pt")]
+        if args.chapter == "rlvr":
+            names.append("quiz.rlvr")
     for name in names:
         if (dest / name).exists():
             parser.error(f"output exists: {dest / name}; use a fresh directory")
@@ -104,8 +114,9 @@ def main():
         with source.open("x", encoding="utf-8", newline="\n") as stream:
             for row in rows:
                 print(json.dumps(row), file=stream)
+        options = dict(rlvr=dest / "quiz.rlvr", termination="fixed", limit=1, eos=2) if args.chapter == "rlvr" else {}
         pack(argparse.Namespace(input=source, output=dest / (name + ".pt"), vocab=vocab, seq=seq,
-                                tokenizer_id=tokenizer, template_id=template))
+                                tokenizer_id=tokenizer, template_id=template, **options))
 
 
 if __name__ == "__main__":

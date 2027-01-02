@@ -1,5 +1,6 @@
 #pragma once
 #include "pt_bridge.hpp"
+#include <map>
 #include <stdexcept>
 
 namespace argo::pt {
@@ -16,6 +17,16 @@ struct Corpus {
     std::string digest, tokenizer, format;
     std::vector<Row> rows;
     static Corpus load(const std::string& path,const Config& c,bool scoring,bool ranking=false,bool vector_task=false,bool prompts=false);
+};
+
+// Host-only answer key. Neither Batch nor the sampler can see these tokens.
+struct AnswerKey {
+    using Tokens=std::vector<uint16_t>;
+    std::map<uint32_t,std::vector<Tokens>> answers;
+    std::string digest;
+    bool fixed=false;
+    static AnswerKey load(const std::string& path,const Corpus& data,const Config& c,int limit,int eos);
+    bool matches(const Row& generated,size_t prompt,bool ended_eos) const;
 };
 
 struct Batch {

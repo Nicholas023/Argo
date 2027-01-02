@@ -13,8 +13,9 @@ Argo 是原生 C++17 / CUDA 单卡语言模型训练框架，使用 Vela 因果�
 | 学习教师答案、补全中间、排序和检索 | [SFT、SKD、FIM、评分、多任务、Ranking、对比和向量](SUPERVISED.md) |
 | 只更新部分参数或学习教师分布 | [冻结、LoRA、NF4 QLoRA、Logits 软蒸馏](ADAPTATION.md) |
 | 学习回答偏好或在线采样 | [DPO、ORPO、SimPO、RM、PPO、GRPO、生成](ALIGNMENT.md) |
+| 有标准答案，不想先训练奖励模型 | [可验证奖励强化学习（RLVR）：用 PPO 或 GRPO 学习](RLVR.md) |
 
-后训练提供 19 项合成用例、[分词后 JSONL 打包工具](Argo/pack_pt.py)与可复测的主机和 CUDA 入口。`argo_pt_cpu` 是小模型数值对照，不是通用 CPU 推理引擎。通过合成用例不等于特定权重或业务数据已经验证。
+后训练提供 20 项合成用例、[分词后 JSONL 打包工具](Argo/pack_pt.py)与可复测的主机和 CUDA 入口。`argo_pt_cpu` 是小模型数值对照，不是通用 CPU 推理引擎。通过合成用例不等于特定权重或业务数据已经验证。
 
 [快速上手](#快速上手) · [Ubuntu 部署与验收](UBUNTU.md) · [训练和续训](Argo/NATIVE.md) · [换卡与批量规划](Argo/AMPERE.md) · [数值验证](Argo/VALIDATION.md) · [许可](LICENSE)
 

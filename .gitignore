@@ -23,6 +23,7 @@ checkpoints/
 *.nf4
 *.encoder
 *.reward
+*.rlvr
 *.logits
 *.kd
 *.jsonl

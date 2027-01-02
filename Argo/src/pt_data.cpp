@@ -13,7 +13,7 @@ namespace {
 struct Reader {
     const unsigned char *p,*end;
     const unsigned char* take(size_t n) {
-        require(n<=size_t(end-p),"truncated ARGOPT01 field");
+        require(n<=size_t(end-p),"truncated post-training field");
         auto start=p; p+=n; return start;
     }
     uint32_t u32() {
@@ -76,6 +76,56 @@ Corpus Corpus::load(const std::string& path,const Config& c,bool scoring,bool ra
     }
     require(r.p==r.end,"trailing corpus bytes");
     return data;
+}
+
+AnswerKey AnswerKey::load(const std::string& path,const Corpus& data,const Config& c,int limit,int eos) {
+    std::ifstream in(std::filesystem::u8path(path),std::ios::binary|std::ios::ate);
+    require(bool(in),"cannot open RLVR key: "+path);
+    const std::streamoff n=in.tellg();
+    require(n>=88 && n<=(std::streamoff(1)<<27),"invalid RLVR key size");
+    std::vector<unsigned char> bytes(static_cast<size_t>(n));
+    in.seekg(0); in.read(reinterpret_cast<char*>(bytes.data()),n);
+    require(in.good() && in.peek()==EOF,"RLVR key changed during read");
+    Reader r{bytes.data(),bytes.data()+n-32}, tail{r.end,r.end+32};
+    AnswerKey key; key.digest=tail.hex();
+    require(key.digest==sha256_hex(bytes.data(),bytes.size()-32),"RLVR SHA-256 mismatch");
+    require(std::memcmp(r.take(8),"ARGOVR01",8)==0 && r.u32()==data.rows.size(),"RLVR schema or count mismatch");
+    require(r.u32()==uint32_t(eos) && r.u32()==uint32_t(limit),"RLVR --eos or --limit mismatch");
+    const auto mode=r.u32(); require(mode<=1,"invalid RLVR termination mode");
+    key.fixed=mode==1;
+    // The corpus hash covers the tokenizer, template, shape, order, IDs and exact prompts.
+    require(r.hex()==data.digest,"RLVR prompt digest mismatch");
+    size_t total=0;
+    for(const auto& row:data.rows) {
+        require(r.u32()==row.id,"RLVR sample id mismatch");
+        const auto count=r.u32(); total+=count;
+        require(count && count<=256 && total<=2000000,"invalid RLVR answer count");
+        auto& choices=key.answers[row.id]; choices.reserve(count);
+        const size_t room=size_t(c.seq)-row.tokens.size();
+        for(uint32_t i=0;i<count;++i) {
+            const size_t len=r.u32();
+            require(len && (key.fixed ? len==size_t(limit) && len<=room : len<size_t(limit) && len<room),
+                    "unreachable RLVR answer");
+            Tokens answer(len);
+            for(auto& token:answer) {
+                token=r.u16();
+                require(token<c.vocab && token!=eos,"invalid RLVR answer token");
+            }
+            require(choices.empty() || choices.back()<answer,"duplicate or unsorted RLVR answers");
+            choices.push_back(std::move(answer));
+        }
+    }
+    require(r.p==r.end,"trailing RLVR bytes");
+    return key;
+}
+
+bool AnswerKey::matches(const Row& generated,size_t prompt,bool ended_eos) const {
+    // Called only after Rollout::validate: fixed-width jobs have enough room for the
+    // full limit, so a context stop there is a complete answer, not a prefix.
+    if(ended_eos==fixed || generated.tokens.size()<=prompt+size_t(ended_eos)) return false;
+    const auto& choices=answers.at(generated.id);
+    const Tokens response(generated.tokens.begin()+prompt,generated.tokens.end()-size_t(ended_eos));
+    return std::binary_search(choices.begin(),choices.end(),response);
 }
 
 Batch::Batch(const Config& c,const std::vector<const Row*>& records):
